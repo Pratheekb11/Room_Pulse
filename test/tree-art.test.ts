@@ -1,7 +1,7 @@
 // The motivation tree's drawing: a full, round tree whose leaves sit on its branches,
 // each attached by its stalk, all the same size and shape, and not on top of each other.
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { boardSpot } from "@/lib/boards";
 import { tree, treeShape, type Tree, type TreeLeaf } from "@/lib/tree";
 
@@ -334,29 +334,28 @@ describe("long leaves (a paragraph instead of a few words)", () => {
 });
 
 describe("the tree on the home page", () => {
-  it("is the same drawing as the real board: the same branches and the same leaves, not a sketch of its own", async () => {
-    const page = read("../app/page.tsx");
-    expect(page).toContain('import { MiniTree } from "@/components/MiniTree"');
-    expect(page).not.toContain("function MiniTree");
-    const mini = read("../components/MiniTree.tsx");
-    expect(mini).toContain('tree("tall")');
-    expect(mini).toContain("<TreeArt");
-    expect(mini).toContain("<LeafShape");
-    expect(mini).toContain("leafStyle(");
-    expect(mini).not.toContain("use client"); // the home page stays static
+  it("is the same drawing as the real board, in the team meetings room's screen (components/home/RoomScreen.tsx)", () => {
+    const screen = read("../components/home/RoomScreen.tsx");
+    expect(screen).toContain('tree("wide")');
+    expect(screen).toContain("<TreeArt");
+    expect(screen).toContain("<LeafShape");
+    expect(screen).toContain("leafStyle(");
+    expect(screen).not.toContain("use client"); // the home page stays static
+    expect(existsSync(new URL("../../components/MiniTree.tsx", import.meta.url))).toBe(false);
   });
 
   it("shows a full tree with a leaf for each sample answer, none touching", async () => {
     const { createElement } = await import("react");
     const { renderToStaticMarkup } = await import("react-dom/server");
-    const { MiniTree, MINI_LEAVES } = await import("@/components/MiniTree");
-    const html = renderToStaticMarkup(createElement(MiniTree));
-    expect(MINI_LEAVES.length).toBeGreaterThanOrEqual(8);
-    for (const text of MINI_LEAVES) expect(html).toContain(text);
-    expect(html.match(/data-part="stem"/g)).toHaveLength(MINI_LEAVES.length);
-    expect(html).toMatch(/data-part="canopy"/);
+    const { ROOMS, RoomScreen } = await import("@/components/home/RoomScreen");
+    const team = ROOMS.find((r) => r.kind === "tree")!;
+    if (team.kind !== "tree") throw new Error("no tree");
+    const html = renderToStaticMarkup(createElement(RoomScreen, { scene: team }));
+    expect(team.leaves.length).toBeGreaterThanOrEqual(8);
+    for (const l of team.leaves) expect(html).toContain(l.text);
+    expect(html.match(/data-part="stem"/g)).toHaveLength(team.leaves.length);
     expect(html).toMatch(/role="img"/);
-    expect(overlaps(tree("tall"), MINI_LEAVES.length)).toBe(0);
+    expect(overlaps(tree("wide"), team.leaves.length)).toBe(0);
     // sized by the box it sits in, so it fits any screen width
     expect(html).toContain("cqw");
     expect(html).not.toMatch(/overflow-x-auto/);

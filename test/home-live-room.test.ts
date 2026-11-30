@@ -6,6 +6,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+const screen = readFileSync(new URL("../components/home/RoomScreen.tsx", import.meta.url), "utf8");
 import { SCENES, LiveRoom } from "@/components/home/LiveRoom";
 import { THEMES, THEME_IDS, themeStyle } from "@/lib/themes";
 import { KIND_INFO } from "@/lib/kinds";
@@ -39,11 +40,12 @@ describe("scenes: real designs, real question types", () => {
     for (const s of SCENES) expect(kinds.has(s.kindLabel) || s.kindLabel === "Team activity", s.kindLabel).toBe(true);
   });
 
-  it("shows a dark design and a light one, a quiz and a team activity", () => {
+  // the tree moved to "For every kind of room" (team meetings) on 2026-11-30; the hero shows the everyday types
+  it("shows a dark design and a light one, a quiz and a speaker's Q&A", () => {
     const dark = SCENES.filter((s) => THEMES.find((t) => t.id === s.theme)!.dark);
     expect(dark.length).toBeGreaterThanOrEqual(1);
     expect(dark.length).toBeLessThan(SCENES.length);
-    expect(SCENES.map((s) => s.kind)).toEqual(expect.arrayContaining(["quiz", "tree"]));
+    expect(SCENES.map((s) => s.kind)).toEqual(expect.arrayContaining(["quiz", "qa"]));
   });
 });
 
@@ -153,7 +155,7 @@ describe("the room feels alive", () => {
     keyframes("room-tap");
     expect(room).toContain("room-float");
     expect(room).toContain("room-tap");
-    expect(room).toMatch(/key=\{people\}/);
+    expect(screen).toMatch(/key=\{people\}/);
   });
 
   it("leans towards the pointer on a laptop only (not on touch, not with reduced motion)", () => {
@@ -163,7 +165,7 @@ describe("the room feels alive", () => {
   });
 
   it("a quiz ends in a burst on the right answer", () => {
-    expect(room).toContain("room-burst");
+    expect(screen).toContain("room-burst");
     keyframes("room-burst");
   });
 
@@ -172,13 +174,12 @@ describe("the room feels alive", () => {
   });
 });
 
-// Owner, 2026-11-22 (phone): the quiz screen ("Jupiter") hung for half a second before the tree scene. The tree's
-// shape is worked out the first time it's needed, which was the moment of the hand-over (513 ms frame at 4x CPU).
-describe("the tree scene doesn't stall the hand-over", () => {
+// Owner, 2026-11-22 (phone): the quiz screen hung for half a second before the tree scene (its shape was worked out at
+// the hand-over). The tree has since moved out of the hero (2026-11-30), drawn once on the server in its room.
+describe("the hand-over doesn't stall", () => {
   const room = readFileSync(new URL("../components/home/LiveRoom.tsx", import.meta.url), "utf8");
-  it("works the tree out while the browser is idle, long before its scene", () => {
-    expect(room).toMatch(/requestIdleCallback[\s\S]{0,400}tree\("wide"\)|tree\("wide"\)[\s\S]{0,400}requestIdleCallback/);
-    expect(room).toMatch(/leafSize\(s\.leaves\.length\)/);
+  it("no tree to work out in the hero", () => {
+    expect(room).not.toMatch(/tree\("wide"\)/);
   });
 
   it("builds the next screen underneath while the result is held, so the hand-over only reveals it", () => {

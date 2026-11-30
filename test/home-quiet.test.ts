@@ -120,7 +120,7 @@ describe("motion that feels designed", () => {
     expect(css).toMatch(/\.quiet \.logo-mark path\s*\{[^}]*stroke-dasharray/);
   });
 
-  it("scrolling moves things: the headline drifts away, the tree floats", () => {
+  it("scrolling moves things: the headline drifts away, the rooms' screens float", () => {
     const scroll = css.slice(css.indexOf("@supports (animation-timeline: view())"));
     expect(scroll).toMatch(/animation-timeline: scroll\(root\)/);
     expect(scroll).toMatch(/animation-timeline: view\(\)/);
@@ -168,7 +168,7 @@ describe("the live room fits the page", () => {
   });
 });
 
-describe("team activities: a few up front, the rest a tap away", () => {
+describe("team activities: a few up front (none, under team meetings), the rest a tap away", () => {
   it("shows 4 activities with what they are and how long they take, then a button for the rest", async () => {
     const { createElement } = await import("react");
     const { renderToStaticMarkup } = await import("react-dom/server");
@@ -188,6 +188,11 @@ describe("team activities: a few up front, the rest a tap away", () => {
     expect(html).toMatch(/id="more-activities"[^>]*data-open="false"/);
     expect(html).toMatch(/<div[^>]*inert/);
     expect(page).toContain("<ActivityList");
+    // under team meetings every activity is folded: one button, "See all N team activities"
+    const none = renderToStaticMarkup(createElement(ActivityList, { items, featured: 0 }));
+    expect(none).not.toContain('class="rule"');
+    expect(none).toContain(`See all ${ACTIVITIES.length} team activities`);
+    for (const a of ACTIVITIES) expect(none).toContain(esc(a.label));
   });
 
   it("unfolds with a drop-down: the box grows, then the names slide in one after another", () => {
@@ -198,20 +203,21 @@ describe("team activities: a few up front, the rest a tap away", () => {
 });
 
 describe("what you can do: a few up front, the rest a tap away", () => {
-  it("shows 4 features, then a button that unfolds the rest and the question types", async () => {
+  it("shows the question types, 4 features, then a button that unfolds the rest", async () => {
     const { createElement } = await import("react");
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { FeatureList } = await import("@/components/FeatureList");
-    const { productFeatures } = await import("@/lib/features");
+    const { homeFeatures } = await import("@/components/FeatureList");
     const { KIND_INFO } = await import("@/lib/kinds");
-    const all = productFeatures({ ai: true });
+    const all = homeFeatures(true);
     const html = renderToStaticMarkup(createElement(FeatureList, { ai: true }));
     const shown = html.slice(0, html.indexOf('id="more-features"'));
     const folded = html.slice(html.indexOf('id="more-features"'));
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;");
     for (const f of all.slice(0, 4)) expect(shown).toContain(esc(f.title));
     for (const f of all.slice(4)) expect(folded).toContain(esc(f.title));
-    for (const k of KIND_INFO) expect(folded).toContain(esc(k.label));
+    for (const k of KIND_INFO) expect(shown).toContain(esc(k.label));
+    expect(folded).toContain(esc(all[all.length - 1].title));
     expect(html).toMatch(/aria-controls="more-features"/);
     expect(html).toContain(`See all ${all.length} features`);
   });
@@ -231,10 +237,10 @@ describe("flow: light runs along the lines, like the heartbeat", () => {
     expect(css).toMatch(/@keyframes signal/);
   });
 
-  it("How it works passes a light from step to step", () => {
+  it("a light passes from room to room along their lines", () => {
     expect(css).toMatch(/\.glint\s*\{[^}]*animation: glint[^;]*calc\(var\(--i[^;]*infinite/);
-    const how = page.slice(page.indexOf('id="how-h"'), page.indexOf('aria-labelledby="activities-h"'));
-    expect(how).toMatch(/className="glint"[^>]*"--i": i/);
+    const rooms = page.slice(page.indexOf('id="rooms-h"'), page.indexOf('aria-labelledby="features-h"'));
+    expect(rooms).toMatch(/className="glint"[^>]*"--i": i/);
   });
 
   it("each answer in the live room flies from a phone to the screen", () => {

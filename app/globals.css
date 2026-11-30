@@ -536,7 +536,7 @@ body,
 [data-shown="false"] .thread::after {
   animation: none;
 }
-/* How it works: a light passes along each step's line in turn (`--i`), so the three read as one flow */
+/* For every kind of room: a light passes along each room's line in turn (`--i`), so the three read as one flow */
 .glint {
   position: absolute;
   top: 0;
@@ -607,7 +607,8 @@ body,
 }
 
 /* Scrolling moves things (where the browser can tie animation to scrolling): the headline drifts up and fades
-   as you leave it, the tree floats a little slower than the page. */
+   as you leave it; from a laptop up, where each room's screen sits beside its words, the screens float a little
+   slower than the page (stacked on a phone they would cross the next room's line). */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .drift {
@@ -615,10 +616,12 @@ body,
       animation-timeline: scroll(root);
       animation-range: 0 70vh;
     }
-    .float-scroll {
-      animation: float-scroll linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 100%;
+    @media (min-width: 64rem) {
+      .float-scroll {
+        animation: float-scroll linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 100%;
+      }
     }
   }
 }
@@ -713,8 +716,8 @@ body,
   transform: translateZ(3cqw);
 }
 @keyframes float-scroll {
-  from { transform: translateY(48px); }
-  to { transform: translateY(-48px); }
+  from { transform: translateY(24px); }
+  to { transform: translateY(-24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

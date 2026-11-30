@@ -1,7 +1,7 @@
 // A board drawn small and still: the tree with a leaf per answer, the cork wall with a note per answer,
 // or the night sky with a star per answer. Used where a board question's results show in a card
 // (All questions, the heatmap) and in the printed report. No hooks and no animation, so it renders on the
-// server, prints, and fits any box: sized in container units like the home page's tree (components/MiniTree.tsx).
+// server, prints, and fits any box: sized in container units like the home page's screens (components/home/RoomScreen.tsx).
 import { boardSpot, countPieces, leafTilt, pieceShade, type BoardId } from "@/lib/boards";
 import { tinted } from "@/lib/colors";
 import { tree } from "@/lib/tree";

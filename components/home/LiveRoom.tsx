@@ -4,17 +4,15 @@
 // and each answer flying up to the screen. Every few seconds it moves on to another design and another kind of
 // question. Colours and headline fonts come from the designs themselves (lib/themes.ts), so it shows what a
 // presentation really looks like. Sized in container units: it scales like a picture and the page stays static.
-import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
-import { tree } from "@/lib/tree";
-import { getTheme, themeStyle, type ThemeId } from "@/lib/themes";
-import { LEAVES, LeafShape, leafStyle, TreeArt } from "@/components/TreeArt";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { getTheme, themeStyle } from "@/lib/themes";
+import { useReorderGlide } from "@/components/useReorderGlide";
+import { ScreenLayer, peopleIn, steps, u, fs, type Ask, type Choice, type Cloud } from "./RoomScreen";
 
-type Base = { id: string; theme: ThemeId; kindLabel: string; question: string; code: string };
-type Choice = Base & { kind: "poll" | "quiz"; options: string[]; seed: number[]; script: number[]; correct?: number };
-type Cloud = Base & { kind: "words"; words: string[]; seed: number[]; script: number[] };
-type Grove = Base & { kind: "tree"; leaves: { text: string; name: string }[]; seed: number };
-export type Scene = Choice | Cloud | Grove;
+/** The hero cycles through the everyday question types; the tree lives with team meetings further down. */
+export type Scene = Choice | Cloud | Ask;
 
+// Pretend codes (never a real one: real codes have no 0, 1, i, l or o; components/home/RoomScreen.tsx)
 export const SCENES: Scene[] = [
   {
     id: "retro",
@@ -22,19 +20,30 @@ export const SCENES: Scene[] = [
     kind: "poll",
     kindLabel: "Pick one",
     question: "What should we fix first?",
-    code: "k7m2qp",
+    code: "demo01",
     options: ["Flaky tests", "Long standups", "Onboarding docs", "Slow reviews"],
     seed: [5, 3, 2, 4],
     script: [0, 3, 0, 1, 0, 3, 2, 0],
+  },
+  {
+    id: "speaker",
+    theme: "harbour",
+    kind: "qa",
+    kindLabel: "Audience Q&A",
+    question: "Questions for the speaker",
+    code: "demo02",
+    questions: ["Will the slides be shared?", "How did you start?", "What tools do you use?", "Any advice for beginners?"],
+    seed: [4, 3, 2, 1],
+    script: [3, 1, 3, 3, 1, 3, 1, 3],
   },
   {
     id: "words",
     theme: "pop",
     kind: "words",
     kindLabel: "Word cloud",
-    question: "Our team in one word?",
-    code: "b4nd1t",
-    words: ["Curious", "Kind", "Bold", "Funny", "Chaotic", "Calm", "Nerdy", "Brave", "Loud", "Fast"],
+    question: "Today in one word?",
+    code: "demo03",
+    words: ["Inspiring", "Fun", "Useful", "Busy", "Fresh", "Calm", "Long", "Bold", "Clear", "Fast"],
     seed: [3, 2, 1, 2, 1, 0, 0, 0, 0, 1],
     script: [0, 5, 1, 0, 6, 3, 7, 0, 1, 8],
   },
@@ -44,54 +53,20 @@ export const SCENES: Scene[] = [
     kind: "quiz",
     kindLabel: "Quiz",
     question: "Which planet spins the fastest?",
-    code: "qz9plt",
+    code: "demo04",
     options: ["Earth", "Jupiter", "Mars", "Venus"],
     seed: [1, 2, 0, 1],
     script: [1, 0, 1, 1, 3, 1, 2, 1],
     correct: 1,
   },
-  {
-    id: "tree",
-    theme: "forest",
-    kind: "tree",
-    kindLabel: "Team activity",
-    question: "What keeps you going at work?",
-    code: "tr33ok",
-    leaves: [
-      { text: "Learning", name: "Ana" },
-      { text: "My team", name: "Ravi" },
-      { text: "Customers", name: "Mei" },
-      { text: "Coffee", name: "Tom" },
-      { text: "Shipping", name: "Priya" },
-      { text: "Trust", name: "Sam" },
-      { text: "Growth", name: "Ines" },
-      { text: "Kind people", name: "Kofi" },
-      { text: "Demos", name: "Lena" },
-      { text: "Autonomy", name: "Arjun" },
-    ],
-    seed: 3,
-  },
 ];
 
-const steps = (s: Scene) => (s.kind === "tree" ? s.leaves.length - s.seed : s.script.length);
 /** Which phone sends answer `i`: they take turns. */
 const phoneOf = (i: number) => i % 2;
 
 const TICK = 850; // a new answer this often
 const FLIGHT = 1000; // from the phone to the screen, so two can be in the air at once
 const HOLD = 3; // ticks to look at the full result before moving on
-
-/** Counts once the first `n` answers of the script have arrived. */
-function counts(seed: number[], script: number[], n: number) {
-  const c = [...seed];
-  for (const i of script.slice(0, n)) c[i] += 1;
-  return c;
-}
-const peopleIn = (s: Scene, shown: number) => (s.kind === "tree" ? s.seed : s.seed.reduce((a, b) => a + b, 0)) + shown;
-
-// Container units of the whole picture
-const u = (n: number) => `${n}cqw`;
-const fs = (n: number): CSSProperties => ({ fontSize: u(n) });
 
 /** `next`: the next scene's screen is being built underneath (during the hold), so the hand-over only reveals it. */
 type State = { scene: number; tap: number; shown: number; from: number | null; next: boolean };
@@ -100,6 +75,8 @@ export function LiveRoom() {
   const [state, setState] = useState<State>({ scene: 0, tap: 0, shown: 0, from: null, next: false });
   const [running, setRunning] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Q&A rows slide to their new place as votes re-sort them (reduced motion: they just move)
+  const screen = useReorderGlide<HTMLDivElement>({ enter: false });
   const tilt = useRef<HTMLDivElement>(null);
   const hold = useRef(0);
 
@@ -142,27 +119,6 @@ export function LiveRoom() {
       window.removeEventListener("pointermove", move);
       delete el.dataset.tilt;
     };
-  }, []);
-
-  // The tree's shape is worked out the first time it's needed (then kept). Doing that at the hand-over to the tree
-  // scene stalled it: the quiz screen hung for half a second on a phone. Work it out while the browser is idle,
-  // long before that scene.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const warm = () => {
-      const art = tree("wide");
-      for (const s of SCENES) {
-        if (s.kind !== "tree") continue;
-        art.leafSize(s.leaves.length);
-        s.leaves.forEach((_, i) => art.leaf(i));
-      }
-    };
-    if ("requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(warm, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(warm, 1500);
-    return () => clearTimeout(id);
   }, []);
 
   // the loop reads the latest state from a ref, so the updates themselves stay pure
@@ -226,7 +182,7 @@ export function LiveRoom() {
         <div ref={tilt} className="room-tilt absolute inset-0">
           {/* the big screen: the next design sweeps across the one before */}
           <div className="absolute top-0 left-0 rounded-[1.8cqw] bg-black p-[0.6cqw] shadow-2xl shadow-black/60 ring-1 ring-white/15" style={{ width: u(82), height: u(51.25) }}>
-            <div className="relative h-full overflow-hidden rounded-[1.3cqw]">
+            <div ref={screen} className="relative h-full overflow-hidden rounded-[1.3cqw]">
               {/* Each screen keeps its key from being built underneath to being shown, so it's never built twice;
                   the order in the page stays fixed and the stacking comes from z-index. The one built underneath is
                   invisible (laid out, not painted), so it costs nothing per frame while the result is held. */}
@@ -265,155 +221,6 @@ export function LiveRoom() {
 
       </div>
 
-    </div>
-  );
-}
-
-/** One design's screen: header, question and results. */
-function ScreenLayer({
-  scene,
-  shown,
-  people,
-  className = "",
-  z,
-  onAnimationEnd,
-}: {
-  scene: Scene;
-  shown: number;
-  people: number;
-  className?: string;
-  /** Stacking: the screen being shown on top, the one it replaces under it, the next one built underneath. */
-  z?: number;
-  onAnimationEnd?: (e: AnimationEvent<HTMLDivElement>) => void;
-}) {
-  return (
-    <div
-      className={`room-screen absolute inset-0 flex flex-col bg-canvas text-ink ${className}`}
-      style={{ ...(themeStyle(scene.theme) as CSSProperties), padding: `${u(2.6)} ${u(7)} ${u(1.8)} ${u(3)}`, zIndex: z }}
-      onAnimationEnd={onAnimationEnd}
-    >
-      <div className="flex items-center justify-between gap-[1cqw] text-muted" style={fs(1.35)}>
-        <span>
-          Join with code <span className="font-mono text-ink">{scene.code}</span>
-        </span>
-        <span className="tabular-nums">
-          <span className="mr-[0.6cqw] inline-block h-[0.8cqw] w-[0.8cqw] animate-pulse rounded-full bg-primary align-middle" />
-          <span key={people} className="animate-pop inline-block">
-            {people}
-          </span>{" "}
-          answers
-        </span>
-      </div>
-      <p className="font-display mt-[1.6cqw] leading-[1.05]" style={fs(3.4)}>
-        {scene.question}
-      </p>
-      <div className="mt-[2cqw] min-h-0 flex-1">
-        <ScreenBody scene={scene} shown={shown} />
-      </div>
-    </div>
-  );
-}
-
-function ScreenBody({ scene, shown }: { scene: Scene; shown: number }) {
-  if (scene.kind === "poll" || scene.kind === "quiz") {
-    const c = counts(scene.seed, scene.script, shown);
-    const max = Math.max(...c, 1);
-    const total = c.reduce((a, b) => a + b, 0);
-    const done = shown >= scene.script.length;
-    if (scene.kind === "quiz") {
-      const reveal = done;
-      return (
-        <div className="flex h-full flex-col">
-          {/* time running out */}
-          <div className="h-[0.7cqw] overflow-hidden rounded-full bg-line">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-[1400ms] ease-linear" style={{ width: `${(1 - shown / scene.script.length) * 100}%` }} />
-          </div>
-          <ul className="mt-[1.8cqw] grid flex-1 grid-cols-2 gap-[1.2cqw]">
-            {scene.options.map((o, i) => {
-              const right = i === scene.correct;
-              return (
-                <li
-                  key={o}
-                  className={`relative flex items-center justify-between rounded-[0.8cqw] px-[1.6cqw] transition-[opacity,transform] duration-500 ease-[var(--ease-spring)] ${reveal && !right ? "scale-95 opacity-35" : ""} ${reveal && right ? "z-10 scale-[1.04]" : ""}`}
-                  style={{ background: `var(--topic-${i})`, color: "var(--color-canvas)" }}
-                >
-                  <span className="font-display" style={fs(2.4)}>
-                    {o}
-                  </span>
-                  <span className="flex items-center gap-[0.6cqw] tabular-nums" style={fs(2)}>
-                    {reveal && right && <Burst />}
-                    {reveal && right && (
-                      <svg viewBox="0 0 16 16" className="h-[2.2cqw] w-[2.2cqw]" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M3 8.5l3.2 3L13 4.5" />
-                      </svg>
-                    )}
-                    {c[i]}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      );
-    }
-    const lead = c.indexOf(max);
-    return (
-      <ul className="flex h-full flex-col justify-around pb-[2.5cqw]">
-        {scene.options.map((o, i) => (
-          <li key={o}>
-            <div className="flex justify-between gap-[1cqw]" style={fs(1.7)}>
-              <span className={i === lead ? "text-ink" : "text-ink-soft"}>{o}</span>
-              <span className="text-muted tabular-nums">{Math.round((c[i] / total) * 100)}%</span>
-            </div>
-            <div className="mt-[0.6cqw] h-[1.9cqw] overflow-hidden rounded-[0.5cqw] bg-line-soft">
-              <div
-                className="h-full rounded-[0.5cqw] transition-[width] duration-700 ease-[var(--ease-out-soft)]"
-                style={{ width: `${(c[i] / max) * 100}%`, background: `var(--topic-${i})` }}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  if (scene.kind === "words") {
-    const c = counts(scene.seed, scene.script, shown);
-    const max = Math.max(...c, 1);
-    return (
-      <ul className="flex h-full flex-wrap content-center items-baseline justify-center gap-x-[2.6cqw] gap-y-[0.8cqw] pb-[3cqw]">
-        {scene.words.map((w, i) =>
-          c[i] === 0 ? null : (
-            <li
-              key={w}
-              className="font-display animate-grow leading-none transition-[font-size] duration-500 ease-[var(--ease-spring)]"
-              style={{ fontSize: u(2.2 + (c[i] / max) * 6.2), color: `var(--topic-ink-${i % 8})` }}
-            >
-              {w}
-            </li>
-          ),
-        )}
-      </ul>
-    );
-  }
-  if (scene.kind !== "tree") return null;
-  const art = tree("wide");
-  const size = art.leafSize(scene.leaves.length);
-  const W = 64; // the tree's width in cqw
-  const len = (share: number) => u(Math.round(share * W * 100) / 100);
-  return (
-    <div className="relative mx-auto -mt-[1cqw]" style={{ width: u(W), height: u(W * art.aspect) }}>
-      <div className="absolute inset-0 overflow-hidden rounded-[0.8cqw]">
-        <TreeArt art={art} w={400} h={400 * art.aspect} />
-      </div>
-      {scene.leaves.slice(0, scene.seed + shown).map((l, i) => {
-        const leaf = art.leaf(i);
-        return (
-          <span key={l.text} className="animate-grow absolute flex items-center justify-center text-center font-bold [overflow-wrap:normal]" style={leafStyle(leaf, size, len)}>
-            <LeafShape color={LEAVES[i % LEAVES.length]} flip={leaf.side === -1} />
-            <span className="relative">{l.text}</span>
-          </span>
-        );
-      })}
     </div>
   );
 }
@@ -489,24 +296,33 @@ function PhoneBody({ scene, index, now, small }: { scene: Scene; index: number; 
       </div>
     );
   }
-  if (scene.kind !== "tree") return null;
-  const leaf = index >= 0 ? scene.leaves[scene.seed + index] : null;
+  if (scene.kind !== "qa") return null;
+  // Audience Q&A: the phone's list of questions, the one it just voted for lit up
+  const voted = index >= 0 ? scene.script[index] : -1;
   return (
-    <div className="flex flex-col gap-[0.8cqw]">
-      <div className="relative flex items-center justify-center" style={{ height: u(small ? 6 : 8.5) }}>
-        <LeafShape color={LEAVES[(scene.seed + Math.max(index, 0)) % LEAVES.length]} flip={false} />
-        <span className="relative font-bold" style={{ ...fs(text), color: "var(--color-ink)" }}>
-          {leaf?.text ?? "Your leaf"}
-        </span>
-      </div>
-      <div className="rounded-[0.7cqw] border border-line bg-white text-ink-soft" style={{ ...fs(text - 0.1), padding: `${u(0.6)} ${u(0.9)}` }}>
-        {leaf?.name ?? "Your name"}
-      </div>
-      <span className={`relative overflow-hidden rounded-[0.7cqw] bg-primary text-center text-white transition-transform duration-300 ${now ? "scale-[1.04]" : ""}`} style={{ ...fs(text), padding: u(0.7) }}>
-        {now && <Tap key={index} />}
-        <span className="relative">Add my leaf</span>
-      </span>
-    </div>
+    <ul className="flex flex-col gap-[0.7cqw]">
+      {scene.questions.slice(0, small ? 3 : 4).map((q, i) => {
+        const on = i === voted;
+        return (
+          <li
+            key={q}
+            className={`relative flex items-center gap-[0.7cqw] overflow-hidden rounded-[0.7cqw] border transition-transform duration-300 ${on ? "border-primary" : "border-line"} ${on && now ? "scale-[1.04]" : ""}`}
+            style={{ ...fs(text - 0.1), padding: `${u(0.6)} ${u(0.7)}`, background: "var(--color-white)" }}
+          >
+            {on && now && <Tap key={index} />}
+            <span
+              className={`relative flex shrink-0 items-center justify-center rounded-[0.4cqw] ${on ? "bg-primary text-white" : "bg-line-soft text-ink"}`}
+              style={{ width: u(small ? 2 : 2.4), height: u(small ? 2 : 2.4) }}
+            >
+              <svg aria-hidden viewBox="0 0 16 16" className="h-[55%] w-[55%]" fill="currentColor">
+                <path d="M8 3.5 14 11H2z" />
+              </svg>
+            </span>
+            <span className="relative leading-[1.15]">{q}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -518,8 +334,7 @@ const FROM = [
 
 function Flight({ scene, index }: { scene: Scene; index: number }) {
   const from = FROM[phoneOf(index)];
-  const colour =
-    scene.kind === "tree" ? LEAVES[(scene.seed + index) % LEAVES.length] : themeStyle(scene.theme)[`--topic-${scene.script[index] % 8}`];
+  const colour = themeStyle(scene.theme)[`--topic-${scene.script[index] % 8}`];
   return (
     <span
       className="room-fly absolute rounded-full ring-2 ring-white/80"
@@ -554,24 +369,4 @@ function Ping({ index }: { index: number }) {
 /** A ripple from where a phone was tapped. */
 function Tap() {
   return <span aria-hidden className="room-tap absolute top-1/2 left-1/2 aspect-square w-[140%] rounded-full bg-white/45" />;
-}
-
-/** A burst of the design's own colours from the right answer of a quiz. */
-const BITS = Array.from({ length: 22 }, (_, i) => {
-  const a = (i / 22) * Math.PI * 2 + (i % 2) * 0.2;
-  const d = 12 + (i % 3) * 6;
-  return { x: Math.round(Math.cos(a) * d * 10) / 10, y: Math.round(Math.sin(a) * d * 0.7 * 10) / 10, c: i % 8, r: (i * 47) % 360 };
-});
-function Burst() {
-  return (
-    <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2">
-      {BITS.map((b, i) => (
-        <span
-          key={i}
-          className="room-burst absolute h-[1.7cqw] w-[0.9cqw] rounded-[0.25cqw] ring-1 ring-black/20"
-          style={{ background: b.c % 3 === 0 ? "var(--color-white)" : `var(--topic-${b.c})`, "--bx": u(b.x), "--by": u(b.y), "--br": `${b.r}deg`, animationDelay: `${(i % 4) * 30}ms` } as CSSProperties}
-        />
-      ))}
-    </span>
-  );
 }

@@ -1,5 +1,5 @@
 // The motivation tree's drawing, shared by the real board (components/results/BoardView.tsx) and the
-// home page (components/MiniTree.tsx): the scene, the tree itself and the leaf every answer becomes.
+// home page (components/home/RoomScreen.tsx): the scene, the tree itself and the leaf every answer becomes.
 // No hooks that need the browser, so the home page can draw it on the server.
 import { useId, type CSSProperties } from "react";
 import { tinted } from "@/lib/colors";

@@ -27,23 +27,25 @@ function ActivityLink({ a }: { a: ActivityItem }) {
 }
 
 /**
- * The home page's team activities: the first few, the rest folded. Every one shows how long it takes and what it is,
+ * The home page's team activities: the first few (none, under team meetings), the rest folded. Every one shows how long it takes and what it is,
  * and opens the builder with that activity (`/admin?activity=<id>`).
  */
 export function ActivityList({ items, featured = 4 }: { items: ActivityItem[]; featured?: number }) {
   const rest = items.slice(featured);
   return (
     <div>
-      <ul aria-label="Team activities" className="grid grid-cols-1">
-        {items.slice(0, featured).map((a, i) => (
-          <li key={a.id} style={{ "--i": i } as CSSProperties} className="rule">
-            <ActivityLink a={a} />
-          </li>
-        ))}
-      </ul>
+      {featured > 0 && (
+        <ul aria-label="Team activities" className="grid grid-cols-1">
+          {items.slice(0, featured).map((a, i) => (
+            <li key={a.id} style={{ "--i": i } as CSSProperties} className="rule">
+              <ActivityLink a={a} />
+            </li>
+          ))}
+        </ul>
+      )}
       {rest.length > 0 && (
-        <Fold id="more-activities" more={`See all ${items.length} activities`}>
-          <ul aria-label="More team activities" className="grid grid-cols-1 pb-1">
+        <Fold id="more-activities" more={featured > 0 ? `See all ${items.length} activities` : `See all ${items.length} team activities`}>
+          <ul aria-label={featured > 0 ? "More team activities" : "Team activities"} className="grid grid-cols-1 pb-1">
             {rest.map((a, i) => (
               <li key={a.id} style={{ "--j": i } as CSSProperties} className="unfold-item border-t border-line">
                 <ActivityLink a={a} />

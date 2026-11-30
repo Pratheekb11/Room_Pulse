@@ -201,8 +201,8 @@ describe("the builder's preview", () => {
 describe("the home page", () => {
   const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 
-  it("has a Team activities section listing every activity", () => {
-    expect(home).toContain('aria-labelledby="activities-h"');
+  it("lists every activity under team meetings (For every kind of room)", () => {
+    expect(home).toContain('aria-labelledby="rooms-h"');
     expect(home).toContain("ACTIVITIES.map");
   });
 

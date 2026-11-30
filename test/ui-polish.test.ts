@@ -271,9 +271,10 @@ describe("the home page's words and pictures", () => {
     const { FeatureList } = await import("@/components/FeatureList");
     const out = html(createElement(FeatureList, { ai: true }));
     expect(out).not.toMatch(emoji);
-    // no sticker icons (the fold button's small arrow is the only drawing)
+    // no sticker icons: the question types' line icons (the builder's own) and the fold button's small arrow
     expect(read("components/FeatureList.tsx")).not.toContain("Sticker");
-    expect(out.match(/<svg/g) ?? []).toHaveLength(1);
+    const { KIND_INFO } = await import("@/lib/kinds");
+    expect(out.match(/<svg/g) ?? []).toHaveLength(KIND_INFO.length + 1);
     expect(page).not.toMatch(emoji);
     expect(page).not.toMatch(/>\s*\{a\.icon\}/);
     expect(page).not.toContain("<Sticker");
