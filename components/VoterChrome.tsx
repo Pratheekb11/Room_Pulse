@@ -152,7 +152,7 @@ export function StepNav({ current, steps, onGo }: { current: number; steps: { la
               onClick={() => onGo(i)}
               aria-label={`Go to ${s.label}${s.done ? " (done)" : ""}`}
               aria-current={i === current ? "step" : undefined}
-              className={`h-2.5 rounded-full border border-ink transition-all ${i === current ? "w-6 bg-ink" : s.done ? "w-2.5 bg-mint" : "w-2.5 bg-white"}`}
+              className={`h-2.5 rounded-full border border-ink transition-[width,background-color] duration-200 ${i === current ? "w-6 bg-ink" : s.done ? "w-2.5 bg-mint" : "w-2.5 bg-white"}`}
             />
           ))}
         </div>

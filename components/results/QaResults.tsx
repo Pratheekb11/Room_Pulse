@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { qaOrder } from "@/lib/answers";
 import type { QaItem } from "@/lib/types";
+import { useReorderGlide } from "../useReorderGlide";
 
 type Change = { hidden?: boolean; answered?: boolean };
 
@@ -18,6 +19,8 @@ export function QaList({ code, items, focusId, mode, owner }: { code: string; it
 
   const merged = items.map((q) => ({ ...q, ...changes[q.id] }));
   const shown = qaOrder(merged, focusId, mode);
+  // upvotes re-sort the list: questions slide to their new places (new ones pop in by themselves)
+  const list = useReorderGlide<HTMLOListElement>({ enter: false });
   const hidden = merged.filter((q) => q.focusId === focusId && q.hidden);
 
   async function change(id: string, c: Change) {
@@ -50,12 +53,13 @@ export function QaList({ code, items, focusId, mode, owner }: { code: string; it
       {shown.length === 0 ? (
         <p className="py-16 text-center text-[clamp(1.2rem,1.8vw,2rem)] font-semibold text-ink-soft">Questions from the audience will appear here.</p>
       ) : (
-        <ol className="flex flex-col gap-[clamp(0.5rem,0.9vw,1rem)]" aria-label={mode === "top" ? "Questions, most votes first" : "Questions, newest first"}>
+        <ol ref={list} className="flex flex-col gap-[clamp(0.5rem,0.9vw,1rem)]" aria-label={mode === "top" ? "Questions, most votes first" : "Questions, newest first"}>
           {shown.map((q, i) => {
             const lead = i === 0 && !q.answered && mode === "top";
             return (
               <li
                 key={q.id}
+                data-glide={q.id}
                 className={`animate-pop flex items-start gap-[clamp(0.75rem,1.2vw,1.5rem)] rounded-xl border border-line-strong p-[clamp(0.75rem,1.2vw,1.4rem)] ${
                   q.answered ? "bg-canvas opacity-70" : lead ? "bg-sun" : "bg-white"
                 }`}

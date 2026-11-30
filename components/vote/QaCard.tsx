@@ -8,6 +8,7 @@ import type { PublicQaItem } from "@/lib/types";
 import { MAX_QA_PER_VOTER, MAX_TEXT_ANSWER } from "@/lib/validation";
 import { haptic } from "../Burst";
 import { CardShell } from "./CardShell";
+import { useReorderGlide } from "../useReorderGlide";
 
 interface Props {
   code: string;
@@ -71,6 +72,8 @@ export function QaCard({ code, voterId, focusId, question, color, disabled, done
   }, [code]);
 
   const items = useMemo(() => qaVoterView(server ?? [], focusId, local, now), [server, focusId, local, now]);
+  // votes re-sort the list: questions slide to their new places instead of jumping under a finger
+  const list = useReorderGlide<HTMLUListElement>();
   const left = MAX_QA_PER_VOTER - local.asked.length;
   const clean = draft.trim().replace(/\s+/g, " ");
 
@@ -174,9 +177,9 @@ export function QaCard({ code, voterId, focusId, question, color, disabled, done
           <span className="font-semibold text-ink-soft tabular-nums">{server === null ? "Loading…" : items.length}</span>
         </h3>
         {server !== null && items.length === 0 && <p className="mt-3 text-sm text-ink-soft">No questions yet. Be the first to ask.</p>}
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul ref={list} className="mt-3 flex flex-col gap-2">
           {items.map((q) => (
-            <li key={q.id} className={`flex items-start gap-3 rounded-xl border border-line-strong p-3 ${q.answered ? "bg-canvas opacity-75" : "bg-white"}`}>
+            <li key={q.id} data-glide={q.id} className={`flex items-start gap-3 rounded-xl border border-line-strong p-3 ${q.answered ? "bg-canvas opacity-75" : "bg-white"}`}>
               <button
                 type="button"
                 onClick={() => toggleVote(q)}

@@ -1,4 +1,5 @@
 import { useScaleColor } from "./HeatScale";
+import { useReorderGlide } from "./useReorderGlide";
 import { takeaways } from "@/lib/insights";
 import { bestAndWorst, sortItems, type ItemSort, type RatedItem } from "@/lib/rank-items";
 import { cellKey, avg, fmt1, type Agg } from "@/lib/stats";
@@ -61,6 +62,8 @@ export function ExecSummary({ rows, sort, criteria, cells, scaleMax, voterCount 
   );
   const ratings = rows.reduce((s, r) => s + r.n, 0);
   const sorted = sortItems(rows, sort);
+  // a new score can change the order: rows slide to their new places
+  const body = useReorderGlide<HTMLTableSectionElement>();
   /** A column per measure fits only for a few of them. */
   const measureColumns = criteria.length <= 3;
 
@@ -128,12 +131,12 @@ export function ExecSummary({ rows, sort, criteria, cells, scaleMax, voterCount 
                 <th scope="col" className="py-2.5 pl-2 pr-3 font-semibold sm:pr-5">Agreement</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={body}>
               {sorted.map((r) => {
                 const perCriterion = criteria.map((c) => avg(cells.get(cellKey(r.item.id, c.id))));
                 const tag = bestTies.includes(r) ? "Best" : worstTies.includes(r) ? "Lowest" : null;
                 return (
-                  <tr key={r.item.id} className="border-b border-line last:border-0">
+                  <tr key={r.item.id} data-glide={r.item.id} className="border-b border-line last:border-0">
                     <td className="font-display py-[clamp(0.4rem,0.9vh,0.8rem)] pl-3 align-top sm:pl-5 text-[clamp(1rem,1.3vw,1.5rem)] font-semibold text-ink-soft">
                       {r.rank ?? "–"}
                     </td>

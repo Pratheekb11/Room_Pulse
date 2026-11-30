@@ -98,9 +98,10 @@ describe("the site's own screens move like the home page", () => {
   });
 
   it("dialogs fade in and rise; their backdrops fade", () => {
-    expect(css).toMatch(/:root:has\(\.quiet\) \[aria-modal="true"\][^{]*\{[^}]*animation: dialog-in/);
+    // on every screen since 2026-11-30 (test/reorder-glide.test.ts), so the site's own included
+    expect(css).toMatch(/\[aria-modal="true"\][^{]*\{[^}]*animation: dialog-in/);
     expect(css).toMatch(/@keyframes dialog-in/);
-    expect(css).toMatch(/:root:has\(\.quiet\) \.fixed\.inset-0\[class\*="bg-ink\/"\]:has\(> \[aria-modal="true"\]\)[^{]*\{[^}]*animation: fade/);
+    expect(css).toMatch(/\.fixed\.inset-0\[class\*="bg-ink\/"\]:has\(> \[aria-modal="true"\]\)[^{]*\{[^}]*animation: fade/);
     // a solid full-page layer never fades (the page behind would show through)
     expect(css).not.toMatch(/:root:has\(\.quiet\) \.fixed\.inset-0:has/);
   });

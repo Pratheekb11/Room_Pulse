@@ -5,6 +5,7 @@ import { onSurface, topicColor } from "@/lib/colors";
 import { clockOffset, quizOwnerAction, quizStartConfirmed, quizTimeLeft, type PendingStart } from "@/lib/quiz";
 import { OptionPicture } from "../Picture";
 import type { LeaderRow, LiveQuiz, NamedItem, QuizCount } from "@/lib/types";
+import { useReorderGlide } from "../useReorderGlide";
 
 const LETTERS = "ABCDEFGHIJ";
 
@@ -214,6 +215,8 @@ export function QuizStage({ code, focusId, question, options, seconds, live, rec
 
 /** Top players, biggest score first. `allHidden`: the owner hid everyone who scored (so don't say nothing was played). */
 export function Leaderboard({ rows, onHide, allHidden = false }: { rows: LeaderRow[]; onHide?: (id: string) => void; allHidden?: boolean }) {
+  // new scores re-sort the board: players slide to their new places (a new player pops in by itself)
+  const list = useReorderGlide<HTMLOListElement>({ enter: false });
   if (rows.length === 0)
     return (
       <p className="py-16 text-center text-[clamp(1.2rem,1.8vw,2rem)] font-semibold text-ink-soft">
@@ -222,10 +225,11 @@ export function Leaderboard({ rows, onHide, allHidden = false }: { rows: LeaderR
     );
   const medal = ["bg-sun", "bg-canvas", "bg-[color-mix(in_srgb,var(--color-primary)_25%,var(--color-white))]"];
   return (
-    <ol className="flex flex-col gap-[clamp(0.4rem,0.8vw,0.9rem)]" aria-label="Leaderboard">
+    <ol ref={list} className="flex flex-col gap-[clamp(0.4rem,0.8vw,0.9rem)]" aria-label="Leaderboard">
       {rows.map((p, i) => (
         <li
-          key={`${i}:${p.nickname}`}
+          key={p.id ?? `${i}:${p.nickname}`}
+          data-glide={p.id ?? `${i}:${p.nickname}`}
           className={`animate-pop flex items-center gap-[clamp(0.75rem,1.2vw,1.5rem)] rounded-xl border border-line-strong p-[clamp(0.6rem,1vw,1.1rem)] ${medal[i] ?? "bg-white"}`}
         >
           <span className="font-display w-[2ch] shrink-0 text-center text-[clamp(1.4rem,2.2vw,2.6rem)] font-semibold tabular-nums">{i + 1}</span>

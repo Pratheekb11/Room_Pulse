@@ -1,4 +1,5 @@
 import { readableOn, topicColor } from "@/lib/colors";
+import { useReorderGlide } from "../useReorderGlide";
 import { fmt1 } from "@/lib/stats";
 import type { RankTally } from "@/lib/answers";
 import { OptionPicture } from "../Picture";
@@ -13,12 +14,13 @@ const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n 
 
 /** Options from most to least preferred, with their average place. */
 export function RankList({ tally }: { tally: RankTally }) {
+  const list = useReorderGlide<HTMLOListElement>();
   return (
-    <ol className="flex flex-col gap-[clamp(0.6rem,1.6vh,1.2rem)]" aria-label="Ranking results, best first">
+    <ol ref={list} className="flex flex-col gap-[clamp(0.6rem,1.6vh,1.2rem)]" aria-label="Ranking results, best first">
       {tally.rows.map((r, pos) => {
         const c = topicColor(r.index);
         return (
-          <li key={r.id} className="flex items-center gap-3">
+          <li key={r.id} data-glide={r.id} className="flex items-center gap-3">
             <span
               className="font-display flex h-[clamp(2rem,4.6vh,3.4rem)] w-[clamp(2rem,4.6vh,3.4rem)] shrink-0 items-center justify-center rounded-lg border border-line-strong text-[clamp(1.1rem,1.5vw,1.7rem)] font-semibold"
               style={{ backgroundColor: c, color: readableOn(c) }}

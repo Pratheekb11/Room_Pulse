@@ -1,6 +1,7 @@
 import { topicColor } from "@/lib/colors";
 import { CountUp } from "./CountUp";
 import { OptionPicture } from "./Picture";
+import { useReorderGlide } from "./useReorderGlide";
 
 export interface BarDatum {
   id: string;
@@ -25,8 +26,11 @@ interface Props {
 /** Horizontal bars built from divs; width = value / scaleMax. */
 export function OverallBars({ data, scaleMax, size = "compact", ranked = false }: Props) {
   const large = size === "large";
+  // sorted by score: when a vote changes the order, the rows slide to their new places
+  const list = useReorderGlide<HTMLOListElement>();
   return (
     <ol
+      ref={list}
       // Large: a container, so a narrow card (a phone) drops the votes column by its own width, not the window's.
       className={large ? "@container flex flex-col gap-[clamp(0.6rem,1.6vh,1.3rem)]" : "grid gap-x-10 gap-y-2"}
       // Compact view: two columns read top-to-bottom, so long lists still fit a 16:9 screen.
@@ -48,7 +52,7 @@ export function OverallBars({ data, scaleMax, size = "compact", ranked = false }
         const color = topicColor(d.index);
         const votes = `${d.n} ${d.n === 1 ? "vote" : "votes"}`;
         return (
-          <li key={d.id} className="flex items-center gap-3">
+          <li key={d.id} data-glide={d.id} className="flex items-center gap-3">
             {ranked && (
               <span
                 className={`font-display flex shrink-0 items-center justify-center rounded-full border border-line-strong font-semibold ${
