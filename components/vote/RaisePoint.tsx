@@ -164,7 +164,7 @@ function Sheet({ code, voterId, onClose }: { code: string; voterId: string; onCl
                 autoComplete="name"
                 className="mt-1 w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-base"
               />
-              <button type="submit" disabled={busy || full || !text.trim()} className="key mt-3 w-full rounded-lg bg-ink py-3 font-bold text-white disabled:opacity-50">
+              <button type="submit" disabled={busy || full || !text.trim()} className="key mt-3 w-full rounded-lg bg-primary py-3 font-bold text-white">
                 {busy ? "Sending…" : "Send to the presenter"}
               </button>
               <div aria-live="polite" className="mt-2 min-h-5 text-sm font-semibold">

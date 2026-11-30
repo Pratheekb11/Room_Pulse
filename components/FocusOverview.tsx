@@ -92,7 +92,7 @@ export function FocusOverview({ groups, criteria, cells, scaleMax, results, onOp
               {stats && (
                 <p className="mt-4 flex items-baseline gap-2">
                   <span className="font-display text-[clamp(2rem,3.2vw,3.6rem)] leading-none font-semibold tabular-nums">{formatNumber(stats.mean)}</span>
-                  <span className="font-semibold text-ink-soft">{stats.mean === null ? "no answers yet" : `average${g.unit ? ` ${g.unit}` : ""}`}</span>
+                  <span className="font-semibold text-ink-soft">{stats.mean === null ? "no answers yet" : `${g.unit ? `${g.unit} ` : ""}average`}</span>
                 </p>
               )}
               {g.kind === "text" && g.board && (
@@ -178,12 +178,15 @@ export function FocusOverview({ groups, criteria, cells, scaleMax, results, onOp
               <p className="text-[clamp(0.8rem,0.9vw,1rem)] font-semibold text-ink-soft">
                 Score items: {g.topics.length} {g.topics.length === 1 ? "item" : "items"}
               </p>
-              <span
-                className="font-display flex aspect-square w-[clamp(2.8rem,3.8vw,4.2rem)] shrink-0 items-center justify-center rounded-full border border-line-strong text-[clamp(1.05rem,1.6vw,1.8rem)] font-semibold"
-                style={badge ? { backgroundColor: badge.bg, color: badge.fg } : undefined}
-              >
-                {fmt1(s.average)}
-              </span>
+              {/* no badge before the first score: an empty ring with a dash looked like a collapse button */}
+              {badge && (
+                <span
+                  className="font-display flex aspect-square w-[clamp(2.8rem,3.8vw,4.2rem)] shrink-0 items-center justify-center rounded-full border border-line-strong text-[clamp(1.05rem,1.6vw,1.8rem)] font-semibold"
+                  style={{ backgroundColor: badge.bg, color: badge.fg }}
+                >
+                  {fmt1(s.average)}
+                </span>
+              )}
             </div>
             <h2 className="font-display mt-1 text-[clamp(1.3rem,1.9vw,2.2rem)] font-semibold leading-tight break-words">{g.focus.name}</h2>
 
@@ -199,7 +202,7 @@ export function FocusOverview({ groups, criteria, cells, scaleMax, results, onOp
 
             <span className="mt-auto flex items-center justify-between pt-4 text-[clamp(0.8rem,0.95vw,1.05rem)] font-bold">
               <span className="text-ink-soft">{s.n} {s.n === 1 ? "score" : "scores"}</span>
-              <span className="rounded-full bg-ink px-3 py-1 text-white group-hover:bg-primary">See details</span>
+              <span className="rounded-full bg-ink px-3 py-1 text-white group-hover:bg-primary">See results</span>
             </span>
           </button>
         );

@@ -59,7 +59,7 @@ export function ListSheet({
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col bg-canvas text-ink">
       <div className="flex items-center justify-between gap-3 border-b border-line-strong px-4 py-3">
         <h2 className="font-display text-xl font-semibold">{title}</h2>
-        <button type="button" onClick={onClose} className="rounded-full border border-line-strong bg-white px-4 py-1.5 text-sm font-bold">
+        <button type="button" onClick={onClose} className="rounded-lg border border-line-strong bg-white px-3 py-1.5 text-sm font-bold">
           Close
         </button>
       </div>

@@ -44,9 +44,10 @@ export function NumberCard({ question, color, min, max, unit, value, status, dis
   }
 
   const range = `${formatNumber(min)} to ${formatNumber(max)}${unit ? ` ${unit}` : ""}`;
+  // out of range: said right under the box (it was under Send, far from what it's about)
+  const outOfRange = parsed !== null && !valid;
   let hint = saveText(status);
-  if (!hint && parsed !== null && !valid) hint = `Pick a number from ${range}.`;
-  if (!hint && value !== undefined) hint = disabled ? "Sent." : "Sent. You can change it until voting closes.";
+  if (!hint && value !== undefined && !outOfRange) hint = disabled ? "Sent." : "Sent. You can change it until voting closes.";
 
   return (
     <CardShell id="number-q" color={color} how={`Answer with a number from ${range}`} question={question}>
@@ -64,11 +65,17 @@ export function NumberCard({ question, color, min, max, unit, value, status, dis
             onChange={(e) => setDraft(e.target.value)}
             disabled={disabled}
             placeholder="Your number"
-            aria-invalid={parsed !== null && !valid}
+            aria-invalid={outOfRange}
+            aria-describedby={outOfRange ? "number-error" : undefined}
             className="font-display min-w-0 flex-1 rounded-xl border border-line-strong px-4 py-3 text-3xl font-semibold tabular-nums aria-invalid:border-error"
           />
           {unit && <span className="shrink-0 text-lg font-bold text-ink-soft">{unit}</span>}
         </div>
+        {outOfRange && (
+          <p id="number-error" role="alert" className="-mt-2 text-sm font-semibold text-error">
+            Pick a number from {range}.
+          </p>
+        )}
         <div>
           <input
             type="range"
@@ -89,7 +96,7 @@ export function NumberCard({ question, color, min, max, unit, value, status, dis
         <button type="submit" disabled={disabled || !valid || unchanged} className="key rounded-xl bg-primary py-3 text-lg font-bold text-white">
           {value === undefined ? "Send" : "Update"}
         </button>
-        <p aria-live="polite" className={`min-h-4 text-right text-xs font-semibold ${parsed !== null && !valid ? "text-error" : "text-ink-soft"}`}>
+        <p aria-live="polite" className="min-h-4 text-right text-xs font-semibold text-ink-soft">
           {hint}
         </p>
       </form>

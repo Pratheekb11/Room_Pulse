@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ordinal } from "@/lib/answers";
 import { readableOn, topicColor } from "@/lib/colors";
 import type { TopicItem } from "@/lib/types";
 import type { SaveStatus } from "@/lib/vote-queue";
@@ -102,7 +103,7 @@ export function RankCard({ question, options, color, value, status, disabled, on
         {left.length > 0 && (
           <div>
             <p className="mb-2 text-sm font-bold text-ink-soft">
-              {placed.length === 0 ? "Tap your favourite first" : `Tap your number ${placed.length + 1}`}
+              {placed.length === 0 ? "Tap your favourite first" : `Tap your ${ordinal(placed.length + 1)} choice`}
             </p>
             <div className="flex flex-col gap-2">
               {left.map((o) => (

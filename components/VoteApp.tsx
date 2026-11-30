@@ -638,7 +638,8 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
     <div className="min-h-dvh overflow-x-clip pb-16">
       {(celebrate || (game && levelUp)) && <Confetti />}
       {game && levelUp && (
-        <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+        // at the top: lower down it covered the answer options (a 320px phone) and Back / Next
+        <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-40 flex justify-center px-4">
           <div className="slab animate-pop rounded-xl bg-sun px-5 py-3 text-center">
             <p className="font-display text-xl font-semibold">Level complete!</p>
             <p className="text-sm font-semibold">{levelUp} is done</p>

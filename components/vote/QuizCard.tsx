@@ -2,6 +2,7 @@
 
 import { SCREEN_BLOCKED_MESSAGE, hasBadWords } from "@/lib/profanity";
 import { useEffect, useState } from "react";
+import { ordinal } from "@/lib/answers";
 import { readableOn, topicColor } from "@/lib/colors";
 import { quizTimeLeft } from "@/lib/quiz";
 import { readJSON, writeJSON } from "@/lib/storage";
@@ -241,9 +242,4 @@ export function QuizCard({ code, voterId, focusId, question, options, color, liv
       </div>
     </CardShell>
   );
-}
-
-function ordinal(n: number): string {
-  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
-  return `${n}${s}`;
 }

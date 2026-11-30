@@ -115,6 +115,12 @@ export function numberStats(numbers: NumberCount[], focusId: string, min: number
   return { n, mean, median, low: mine[0].value, high: mine[mine.length - 1].value, bins };
 }
 
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st. */
+export function ordinal(n: number): string {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${s}`;
+}
+
 const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 /** "1,234.5"; up to 2 decimals. A dash when there's no value. */

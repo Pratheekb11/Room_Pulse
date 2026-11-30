@@ -1,7 +1,7 @@
 import { readableOn, topicColor } from "@/lib/colors";
 import { useReorderGlide } from "../useReorderGlide";
 import { fmt1 } from "@/lib/stats";
-import type { RankTally } from "@/lib/answers";
+import { ordinal, type RankTally } from "@/lib/answers";
 import { OptionPicture } from "../Picture";
 
 /** Dark ink for numbers on the places grid's light tints (the same in every design). */
@@ -10,7 +10,6 @@ const INK = "#26251e";
 /** More places than this and a phone gets chips instead of the table. */
 const TABLE_ON_PHONES = 5;
 
-const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
 
 /** Options from most to least preferred, with their average place. */
 export function RankList({ tally }: { tally: RankTally }) {
