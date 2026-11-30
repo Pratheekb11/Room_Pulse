@@ -1,12 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import { normalizeCode } from "@/lib/code";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { CODE_LENGTH, normalizeCode } from "@/lib/code";
 
 /** The home page's pictures use pretend codes like demo01 (never a real one: real codes have no 0, 1, i, l or o). */
 export function isSampleCode(input: string): boolean {
   return /^demo\d\d$/.test(normalizeCode(input));
+}
+
+/** What's wrong with a typed code, or null when it can be a real one (exactly 6 letters and numbers). */
+export function joinError(input: string): string | null {
+  const code = normalizeCode(input);
+  if (isSampleCode(code)) return "That's the example code from the picture. Type the one on your presenter's screen.";
+  if (code.length !== CODE_LENGTH) return "Type the code from your presenter's screen: 6 letters and numbers.";
+  return null;
 }
 
 export function JoinForm() {
@@ -15,6 +23,8 @@ export function JoinForm() {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const alert = useRef<HTMLParagraphElement>(null);
+  // the voter page can take a while on a cold start: the button says so until it opens
+  const [pending, startTransition] = useTransition();
 
   // on a phone the message can land below the screen's edge (the keyboard takes half of it): bring it into view
   useEffect(() => {
@@ -25,16 +35,13 @@ export function JoinForm() {
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const code = normalizeCode(value);
-    if (isSampleCode(code)) {
-      setError("That's the example code from the picture. Type the one on your presenter's screen.");
+    if (pending) return;
+    const problem = joinError(value);
+    if (problem) {
+      setError(problem);
       return;
     }
-    if (code.length < 4) {
-      setError("Type the code from your presenter's screen: 6 letters and numbers.");
-      return;
-    }
-    router.push(`/s/${code}`);
+    startTransition(() => router.push(`/s/${normalizeCode(value)}`));
   }
 
   return (
@@ -61,8 +68,13 @@ export function JoinForm() {
           aria-describedby={error ? `${id}-error` : undefined}
           className="font-mono h-12 min-w-0 flex-1 rounded-lg border border-line-strong bg-white px-4 text-xl tracking-[0.12em] placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-muted focus:border-ink focus:outline-none"
         />
-        <button type="submit" className="key h-12 rounded-lg border border-line-strong bg-white px-6 text-base font-semibold text-ink hover:bg-line-soft">
-          Join
+        <button
+          type="submit"
+          disabled={pending}
+          aria-busy={pending || undefined}
+          className="key h-12 min-w-[5.5rem] rounded-lg border border-line-strong bg-white px-5 text-base font-semibold text-ink hover:bg-line-soft disabled:cursor-wait disabled:text-ink-soft"
+        >
+          {pending ? "Joining…" : "Join"}
         </button>
       </div>
       {error && (
