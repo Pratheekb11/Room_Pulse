@@ -160,6 +160,18 @@ describe("rows of controls and pills wrap rather than squeeze", () => {
   it("Summary: the agreement pill breaks only between its words", () => {
     expect(src("components/ExecSummary.tsx")).toMatch(/inline-block rounded-xl px-2\.5 py-0\.5[^"]*\[overflow-wrap:break-word\]/);
   });
+  // Sweep 2026-11-30: at 320px the "Lowest" tag in the Summary table broke into "Lowes / t" (body breaks anywhere).
+  it("Summary: the Best / Lowest tag is one word that never breaks", () => {
+    const cells = indexCells([
+      { topicId: "a", criterionId: "c0", n: 2, sum: 9 },
+      { topicId: "b", criterionId: "c0", n: 2, sum: 4 },
+    ]);
+    const rows = rateItems(items.map((item, index) => ({ item, index })), measures(1), cells, new Map(), 5);
+    const out = html(createElement(ExecSummary, { rows, sort: "top", criteria: measures(1), cells, scaleMax: 5, voterCount: 2 }));
+    const tags = [...out.matchAll(/<span class="([^"]*)">(Best|Lowest)<\/span>/g)];
+    expect(tags.map((t) => t[2]).sort()).toEqual(["Best", "Lowest"]);
+    for (const [, cls] of tags) expect(cls).toMatch(/\bwhitespace-nowrap\b[\s\S]*\[overflow-wrap:normal\]|\[overflow-wrap:normal\][\s\S]*\bwhitespace-nowrap\b/);
+  });
 });
 
 describe("Item close-up", () => {

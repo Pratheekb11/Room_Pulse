@@ -141,7 +141,7 @@ export function ExecSummary({ rows, sort, criteria, cells, scaleMax, voterCount 
                       <span className="text-[clamp(1rem,1.2vw,1.4rem)] font-bold [overflow-wrap:anywhere]">{r.item.name}</span>
                       {tag && (
                         <span
-                          className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[clamp(0.7rem,0.8vw,0.9rem)] font-bold ${
+                          className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle whitespace-nowrap [overflow-wrap:normal] text-[clamp(0.7rem,0.8vw,0.9rem)] font-bold ${
                             tag === "Best" ? "bg-ink text-white" : "bg-peach/35 text-error"
                           }`}
                         >
