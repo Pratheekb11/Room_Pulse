@@ -597,13 +597,13 @@ body,
   transform: translateY(24px);
 }
 
-/* Link rows on a hairline (components/home/LinkRow.tsx): the arrow steps up and right on hover */
+/* Link rows on a hairline (components/home/LinkRow.tsx): the arrow steps forward on hover (they stay on the site) */
 .link-arrow {
   transition: transform 300ms var(--ease-out-soft);
 }
 .link-row:hover .link-arrow,
 .link-row:focus-visible .link-arrow {
-  transform: translate(3px, -3px);
+  transform: translateX(3px);
 }
 
 /* Scrolling moves things (where the browser can tie animation to scrolling): the headline drifts up and fades

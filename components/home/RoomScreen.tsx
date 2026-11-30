@@ -16,7 +16,8 @@ export type Grove = Base & { kind: "tree"; leaves: { text: string; name: string 
 export type Scene = Choice | Cloud | Ask | Grove;
 
 /** A kind of room on the home page: who it's for, a line, what they use, and one of its questions on screen. */
-export type Room = Scene & { room: string; line: string; uses: string[] };
+/** `template` is what the room's link starts (lib/templates.ts, `/admin?template=<id>`); `start` is the link's words. */
+export type Room = Scene & { room: string; line: string; uses: string[]; template: string; start: string };
 
 // Pretend codes: real codes never contain 0, 1, i, l or o (lib/code.ts), so these can never be someone's
 // presentation, and the join box says so if someone types one (components/JoinForm.tsx).
@@ -26,6 +27,8 @@ export const ROOMS: Room[] = [
     room: "Team meetings",
     line: "Retros, standups and check-ins, with people on the call joining in like everyone else.",
     uses: ["Sprint retro", "Standup check-in", "Team activities like the motivation tree"],
+    template: "retro",
+    start: "Start a sprint retro",
     theme: "forest",
     kind: "tree",
     kindLabel: "Team activity",
@@ -50,6 +53,8 @@ export const ROOMS: Room[] = [
     room: "Meetups and workshops",
     line: "Break the ice, run a quiz, and find out what people want next time.",
     uses: ["Icebreakers", "Quizzes with a leaderboard", "Word clouds"],
+    template: "icebreaker",
+    start: "Start a meetup icebreaker",
     theme: "neon",
     kind: "quiz",
     kindLabel: "Quiz",
@@ -65,6 +70,8 @@ export const ROOMS: Room[] = [
     room: "Events and talks",
     line: "Take questions from the audience, collect feedback, and leave with a report.",
     uses: ["Audience Q&A with upvotes", "Event feedback", "PDF report afterwards"],
+    template: "feedback",
+    start: "Start event feedback",
     theme: "midnight",
     kind: "qa",
     kindLabel: "Audience Q&A",

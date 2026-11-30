@@ -179,6 +179,7 @@ export function PresentationForm({
   aiAvailable = false,
   onNeedAccount,
   startActivity,
+  startTemplate,
   onActivityStarted,
 }: {
   call: Call;
@@ -193,6 +194,8 @@ export function PresentationForm({
   onNeedAccount?: () => void;
   /** An activity id from the home page's links: the builder opens with it ready to go. */
   startActivity?: string;
+  /** A template id from the home page's room links, the same way. */
+  startTemplate?: string;
   onActivityStarted?: () => void;
 }) {
   const editing = mode.kind === "edit";
@@ -366,18 +369,20 @@ export function PresentationForm({
     setShowResults(shareResults);
     setNamed(shareResults);
   }
-  // A home page activity link: start from that activity once (a tap on it is the choice, so it replaces a draft).
+  // A home page activity or template link: start from it once (a tap on it is the choice, so it replaces a draft).
   const linkedDone = useRef(false);
   useEffect(() => {
-    if (editing || !startActivity || linkedDone.current) return;
+    if (editing || !(startActivity || startTemplate) || linkedDone.current) return;
     linkedDone.current = true;
     const a = ACTIVITIES.find((x) => x.id === startActivity);
+    const t = TEMPLATES.find((x) => x.id === startTemplate);
     void Promise.resolve().then(() => {
       if (a) applyPlan(a.plan, `the “${a.label}” activity`, true, a.steps);
+      else if (t) applyPlan(t.plan, `the “${t.label}” template`);
       onActivityStarted?.();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startActivity]);
+  }, [startActivity, startTemplate]);
   /** Back to the start choices with an empty form. */
   function restart() {
     setTitle("");

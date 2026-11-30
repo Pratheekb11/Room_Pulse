@@ -30,7 +30,7 @@ describe("the home page's team activities", () => {
     expect(page).toMatch(/startActivity=/);
     const admin = read("components/admin/AdminApp.tsx");
     // the form opens even for someone who already has presentations
-    expect(admin).toMatch(/useState\(Boolean\(startActivity\)\)/);
+    expect(admin).toMatch(/useState\(Boolean\(startActivity( \|\| startTemplate)?\)\)/);
     expect(admin).toMatch(/startActivity=\{startActivity\}/);
     const form = read("components/admin/PresentationForm.tsx");
     expect(form).toMatch(/startActivity[\s\S]{0,400}applyPlan\(a\.plan/);

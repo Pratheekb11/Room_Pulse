@@ -20,10 +20,11 @@ type Account = { email: string | null; guest: boolean; emailVerified: boolean; v
 type Auth = { kind: "checking" } | { kind: "signed_out" } | ({ kind: "signed_in" } & Account);
 type Me = { user: { email: string | null; guest: boolean; emailVerified: boolean }; verificationRequired: boolean };
 
-export function AdminApp({ startActivity: linked }: { startActivity?: string } = {}) {
+export function AdminApp({ startActivity: linked, startTemplate: linkedTemplate }: { startActivity?: string; startTemplate?: string } = {}) {
   const [auth, setAuth] = useState<Auth>({ kind: "checking" });
   // An activity from the home page's links: used once, then forgotten (so saving a guest account doesn't reopen it).
   const [startActivity, setStartActivity] = useState(linked);
+  const [startTemplate, setStartTemplate] = useState(linkedTemplate);
 
   /** Reads the signed-in account (after load, sign-in, guest start or saving a guest). */
   const loadMe = useCallback(async () => {
@@ -65,8 +66,10 @@ export function AdminApp({ startActivity: linked }: { startActivity?: string } =
       onSignOut={signOut}
       onExpired={expired}
       startActivity={startActivity}
+      startTemplate={startTemplate}
       onActivityStarted={() => {
         setStartActivity(undefined);
+        setStartTemplate(undefined);
         // a refresh keeps the draft, not the link
         if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
       }}
@@ -81,10 +84,12 @@ function Console({
   onSignOut,
   onExpired,
   startActivity,
+  startTemplate,
   onActivityStarted,
 }: {
   account: Account;
   startActivity?: string;
+  startTemplate?: string;
   onActivityStarted?: () => void;
   onVerified: () => void;
   onAccountChanged: () => void;
@@ -101,7 +106,7 @@ function Console({
   const [error, setError] = useState<string | null>(null);
   // The form shows by itself until there's a presentation; after that it opens on request.
   // An activity link opens it straight away, even with presentations already made.
-  const [formOpen, setFormOpen] = useState(Boolean(startActivity));
+  const [formOpen, setFormOpen] = useState(Boolean(startActivity || startTemplate));
   // Guests who try an account-only feature (AI insights) get the save-account form opened for them.
   const [saveOpen, setSaveOpen] = useState(false);
   // AI controls only show once the site has a Gemini key.
@@ -244,6 +249,7 @@ function Console({
             aiAvailable={aiAvailable}
             onNeedAccount={askForAccount}
             startActivity={startActivity}
+            startTemplate={startTemplate}
             onActivityStarted={onActivityStarted}
           />
         </div>

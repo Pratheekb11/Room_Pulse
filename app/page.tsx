@@ -100,30 +100,25 @@ export default function Home() {
           <ul className="mt-12 grid grid-cols-1">
             {ROOMS.map((r, i) => (
               <li key={r.id} className="min-w-0">
-                <Reveal delay={i * 120} className="rule grid grid-cols-1 items-center gap-x-10 gap-y-6 pt-7 pb-10 md:grid-cols-2 lg:gap-x-16 lg:pt-8 lg:pb-16">
+                {/* phones: words, the room's screen, then what to start (the activities open under the tree, not above
+                    it); from a tablet up the words and the links sit beside the screen, which stays at the top of its
+                    row so opening the activities never moves it */}
+                <Reveal delay={i * 120} className="rule grid grid-cols-1 gap-x-10 gap-y-6 pt-7 pb-10 md:grid-cols-2 md:grid-rows-[auto_1fr] lg:gap-x-16 lg:pt-8 lg:pb-16">
                   {/* a light passes along the rooms' lines in turn, so the three read as one */}
                   <span aria-hidden className="glint" style={{ "--i": i } as CSSProperties} />
-                  <div className="min-w-0">
+                  <div className="min-w-0 md:col-start-1 md:row-start-1 md:self-end">
                     <h3 className="font-display text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.08] tracking-[-0.035em] text-ink">{r.room}</h3>
                     <p className="mt-3 max-w-md text-[17px] leading-relaxed text-pretty text-ink-soft">{r.line}</p>
-                    <ul aria-label={`For ${r.room.toLowerCase()}`} className="mt-6 flex flex-wrap gap-2">
-                      {r.uses.map((use) => (
-                        <li key={use} className="rounded-full border border-line-strong px-3 py-1 text-[15px] text-ink">
-                          {use}
-                        </li>
-                      ))}
-                    </ul>
-                    {r.kind === "tree" && (
-                      <div className="mt-8 max-w-md">
-                        <LinkRow href="/admin?activity=motivation-tree">Start the motivation tree</LinkRow>
-                        <ActivityList featured={0} items={ACTIVITIES.map((a) => ({ id: a.id, label: a.label, blurb: a.blurb, minutes: a.minutes }))} />
-                      </div>
-                    )}
+                    <p className="mt-4 max-w-md text-[15px] leading-relaxed text-pretty text-muted">{r.uses.join(" · ")}</p>
                   </div>
                   {/* the room's screen in its own design; leaves and words grow in when scrolled to */}
-                  <GrowOnView className="float-scroll min-w-0">
+                  <GrowOnView className="float-scroll min-w-0 md:col-start-2 md:row-span-2 md:row-start-1 md:self-start">
                     <RoomScreen scene={r} />
                   </GrowOnView>
+                  <div className="min-w-0 max-w-md md:col-start-1 md:row-start-2 md:self-start">
+                    <LinkRow href={`/admin?template=${r.template}`}>{r.start}</LinkRow>
+                    {r.kind === "tree" && <ActivityList featured={0} items={ACTIVITIES.map((a) => ({ id: a.id, label: a.label, blurb: a.blurb, minutes: a.minutes }))} />}
+                  </div>
                 </Reveal>
               </li>
             ))}
