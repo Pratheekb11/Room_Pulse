@@ -21,7 +21,7 @@ export function Fold({ id, more, children }: { id: string; more: string; childre
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="mt-5 inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-[15px] text-ink transition-colors hover:border-ink"
+        className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-[15px] text-ink transition-colors hover:border-ink"
       >
         {open ? "Show fewer" : more}
         <svg aria-hidden viewBox="0 0 16 16" className={`h-4 w-4 transition-transform duration-500 ease-[var(--ease-out-soft)] ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">

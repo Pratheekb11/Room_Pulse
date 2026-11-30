@@ -36,11 +36,11 @@ export default function Home() {
       <header className="mx-auto flex h-[72px] max-w-[1320px] items-center justify-between gap-3 px-5 sm:px-8">
         <Logo />
         <nav className="flex items-center gap-5 text-[15px] whitespace-nowrap sm:gap-7">
-          <Link href="/admin" className="sweep text-ink-soft transition-colors hover:text-ink">
+          <Link href="/admin" className="tap sweep text-ink-soft transition-colors hover:text-ink">
             Log in
           </Link>
           {/* on phones the hero's button is in the first screen; the header keeps to Log in */}
-          <Link href="/admin" className="sweep hidden text-ink sm:inline">
+          <Link href="/admin" className="tap sweep hidden text-ink sm:inline">
             Create a presentation
           </Link>
         </nav>
@@ -77,7 +77,7 @@ export default function Home() {
               <Link href="/admin" className="inline-flex h-12 items-center rounded-md bg-primary px-6 text-base font-medium text-canvas transition-colors hover:bg-primary-active">
                 Create a presentation
               </Link>
-              <HowToButton label="See how it works" className="sweep text-ink" />
+              <HowToButton label="See how it works" className="tap sweep text-ink" />
             </div>
             <p className="mt-4 text-sm text-ink-soft">{FREE}</p>
             {/* from a laptop up the join box sits here, beside the room (phones have the bar at the top) */}
@@ -164,18 +164,18 @@ export default function Home() {
           </div>
           <p className="max-w-xs">
             {FOOTER_PRIVACY}{" "}
-            <Link href="/privacy" className="sweep hover:text-ink">
+            <Link href="/privacy" className="tap sweep hover:text-ink">
               How we handle your data
             </Link>
           </p>
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col gap-6">
             <li>
-              <Link href="/admin" className="sweep hover:text-ink">
+              <Link href="/admin" className="tap sweep hover:text-ink">
                 Create a presentation
               </Link>
             </li>
             <li>
-              <Link href="/admin" className="sweep hover:text-ink">
+              <Link href="/admin" className="tap sweep hover:text-ink">
                 Log in
               </Link>
             </li>

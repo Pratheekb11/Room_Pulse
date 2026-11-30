@@ -8,7 +8,7 @@ export function Credit({ subtle = false }: { subtle?: boolean }) {
       Built and maintained by{" "}
       <a
         href="https://github.com/Pratheekb11"
-        className={subtle ? "underline-offset-4 hover:underline" : "font-semibold text-ink underline-offset-4 hover:underline"}
+        className={`tap ${subtle ? "underline-offset-4 hover:underline" : "font-semibold text-ink underline-offset-4 hover:underline"}`}
         rel="noopener noreferrer"
         target="_blank"
       >

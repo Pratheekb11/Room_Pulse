@@ -452,6 +452,21 @@ body,
   border-color: var(--color-line-strong);
 }
 
+/* A text link's tap area: at least 44 by 44, centred on it and invisible, so small links keep their look and are easy
+   to hit on a phone (WCAG 2.5.5). Space stacked links at least 44px apart so the areas don't overlap. */
+.tap {
+  position: relative;
+}
+.tap::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
 /* Underlines that sweep across on hover: a faint line always, an ink one that grows over it */
 .sweep {
   background:
