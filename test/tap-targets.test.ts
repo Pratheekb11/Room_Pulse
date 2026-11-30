@@ -26,6 +26,9 @@ describe("everything tappable on the home page is at least 44px", () => {
     // stacked links far enough apart that their tap areas don't overlap (21px lines + 24px gap)
     expect(footer).toMatch(/<ul className="flex flex-col gap-6">/);
     expect(read("components/Credit.tsx")).toMatch(/className=\{`tap /);
+    // the logo (header and footer, every page) and the big Create at the end
+    expect(read("components/Logo.tsx")).toMatch(/className=\{`tap /);
+    expect(page).toMatch(/className="tap font-display sweep sweep-lg/);
   });
 
   it("the fold buttons are 44px tall", () => {

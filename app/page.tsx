@@ -144,7 +144,7 @@ export default function Home() {
             <h2 className={`${H2} mt-8 text-ink-soft sm:mt-10`}>
               <Words text="Ready when you are." />
             </h2>
-            <Link href="/admin" className="font-display sweep sweep-lg mt-3 inline-block text-[clamp(2.4rem,7vw,5.5rem)] leading-[1.02] tracking-[-0.045em] text-primary transition-colors hover:text-primary-active">
+            <Link href="/admin" className="tap font-display sweep sweep-lg mt-3 inline-block text-[clamp(2.4rem,7vw,5.5rem)] leading-[1.02] tracking-[-0.045em] text-primary transition-colors hover:text-primary-active">
               <Words text="Create a presentation" start={4} />
             </Link>
             <p className="mx-auto mt-6 max-w-md text-balance text-ink-soft">{FREE}</p>
