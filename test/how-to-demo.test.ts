@@ -39,6 +39,44 @@ describe("See how it works draws the real screens", () => {
     expect(demo).toMatch(/transition-transform[\s\S]{0,200}translateY\(\$\{-fit\.pan\}px\)|translateY\(\$\{-\(fit\?\.pan/);
   });
 
+  // Motion review (2026-11-30): the cursor went back to the box's top-left corner whenever it hid (the results step),
+  // then showed at once and slid 700ms from that corner on every loop and on first open. The page under it panned in
+  // 500ms while the cursor took 700ms, both on the browser's weak ease-out. Screens swapped with a hard cut.
+  describe("motion", () => {
+    const css = src("app/globals.css");
+    const cursor = demo.slice(demo.indexOf("<svg"), demo.indexOf("</svg>"));
+
+    it("the cursor keeps its last place while hidden, so it never slides in from the corner", () => {
+      expect(cursor).not.toMatch(/\?\?\s*0\}px/);
+      expect(cursor).toMatch(/translate\(\$\{pos\.x\}px, \$\{pos\.y\}px\)/);
+    });
+
+    it("the cursor's first placement fades in where it is; after that it glides from its last click", () => {
+      expect(demo).toMatch(/if \(!placed \|\| still \|\| glide\) return;/);
+      expect(cursor).toMatch(/transition: \[glide && GLIDE, !still && FADE\]/);
+    });
+
+    // Found measuring the fix: `transition-transform` and `transition-opacity` both set transition-property, so the
+    // later one wins and the cursor faded but never glided.
+    it("one transition list per element, never two transition-* classes fighting", () => {
+      for (const line of demo.split("\n")) expect(line.match(/\btransition-(?:transform|opacity|colors|all|\[)/g)?.length ?? 0).toBeLessThan(2);
+    });
+
+    it("the pan and the cursor move together: one duration, one strong ease-in-out", () => {
+      expect(demo).toMatch(/const GLIDE = "transform 700ms var\(--ease-move\)"/);
+      expect(demo.match(/\bGLIDE\b/g)!.length).toBeGreaterThanOrEqual(3); // defined, the pan, the cursor
+      expect(demo).toMatch(/transition: still \? undefined : GLIDE/);
+      expect(demo).not.toMatch(/duration-500 ease-out|duration-700 ease-out/);
+      expect(css).toContain("--ease-move: cubic-bezier(0.77, 0, 0.175, 1);");
+      expect(Number(demo.match(/const MOVE_MS = (\d+)/)![1])).toBeGreaterThanOrEqual(700); // the click waits for the cursor
+    });
+
+    it("a new screen fades in (opacity only), not a hard cut; never with reduced motion", () => {
+      expect(demo).toMatch(/still \? "" : "demo-screen"/);
+      expect(css).toMatch(/\.demo-screen \{ animation: fade 200ms var\(--ease-out-soft\) both; \}/);
+    });
+  });
+
   it("the drawn screens can't be tabbed into or tapped: they're a picture", () => {
     expect(demo).toMatch(/\binert\b/);
     expect(demo).toMatch(/aria-hidden/);

@@ -28,6 +28,11 @@ import { Leaderboard, QuizStage } from "./results/QuizResults";
 // is always in view. They're a picture: `inert`, so nothing in them can be tabbed into or tapped.
 
 const STEP_MS = 2600;
+/** The cursor's glide and the camera's pan: one duration and curve, so the target and the cursor land together. */
+const GLIDE = "transform 700ms var(--ease-move)";
+/** The cursor showing or hiding. */
+const FADE = "opacity 200ms var(--ease-out-soft)";
+/** The "click" waits for the cursor to land (the glide above takes 700ms). */
 const MOVE_MS = 750;
 const KEY = 9001; // the demo question's key: never one of the builder's own (its ids are built from it)
 const CODE = "how-to-demo";
@@ -218,14 +223,18 @@ function Frame({
     <div ref={box} className="flex h-full w-full items-center justify-center">
       <div
         ref={wrap}
-        className={`relative shrink-0 overflow-hidden ${bezel ? "rounded-[1.75rem] border-[5px] border-[#26251e]" : "rounded-lg"} ${fit ? "" : "opacity-0"}`}
+        className={`relative shrink-0 overflow-hidden ${bezel ? "rounded-[1.75rem] border-[5px] border-[#26251e]" : "rounded-lg"} ${fit ? (still ? "" : "demo-screen") : "opacity-0"}`}
         style={fit ? { width: fw, height: fh } : { width: "100%", height: "100%" }}
       >
         {/* the scale is set at once (eased, a new screen would start life-size and shrink); only the pan eases */}
         <div ref={content} inert className="relative origin-top-left" style={{ width: w, transform: fit ? `scale(${fit.scale})` : undefined }}>
           <div
-            className={`flex flex-col ${still ? "" : "transition-transform duration-500 ease-out"}`}
-            style={{ minHeight: whole !== undefined ? w * whole : fit?.viewH, transform: `translateY(${-(fit?.pan ?? 0)}px)` }}
+            className="flex flex-col"
+            style={{
+              minHeight: whole !== undefined ? w * whole : fit?.viewH,
+              transform: `translateY(${-(fit?.pan ?? 0)}px)`,
+              transition: still ? undefined : GLIDE,
+            }}
           >
             {children}
           </div>
@@ -285,6 +294,24 @@ export function HowToDemo({ initial = "rating", compact = false }: { initial?: Q
 
   const [onSpot] = useState(() => (s: Spot) => setSpot((old) => (old?.x === s?.x && old?.y === s?.y ? old : s)));
   const cursorOn = step.target !== null && spot !== null;
+  // Where the cursor is drawn: the last spot, kept while it's hidden, so it never goes back to the box's corner.
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  if (spot && (spot.x !== pos.x || spot.y !== pos.y)) setPos(spot);
+  // Its first placement isn't a glide (there's nowhere to come from): it fades in where it is. Two frames later,
+  // once the browser has drawn it there, it glides, from each click to the next, even across a hidden moment.
+  const [glide, setGlide] = useState(false);
+  const placed = spot !== null;
+  useEffect(() => {
+    if (!placed || still || glide) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setGlide(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [placed, still, glide]);
 
   const pick = (n: number) => {
     setD(n);
@@ -343,8 +370,11 @@ export function HowToDemo({ initial = "rating", compact = false }: { initial?: Q
         )}
         <svg
           viewBox="0 0 24 24"
-          className={`pointer-events-none absolute top-0 left-0 z-10 h-7 w-7 drop-shadow ${still ? "" : "transition-transform duration-700 ease-out"} ${cursorOn ? "opacity-100" : "opacity-0"}`}
-          style={{ transform: `translate(${spot?.x ?? 0}px, ${spot?.y ?? 0}px)` }}
+          className={`pointer-events-none absolute top-0 left-0 z-10 h-7 w-7 drop-shadow ${cursorOn ? "opacity-100" : "opacity-0"}`}
+          style={{
+            transform: `translate(${pos.x}px, ${pos.y}px)`,
+            transition: [glide && GLIDE, !still && FADE].filter(Boolean).join(", ") || undefined,
+          }}
         >
           <path d="M4 2l15 10-7 1.5L8.5 21z" fill="#26251e" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
         </svg>
