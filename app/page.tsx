@@ -141,13 +141,13 @@ export default function Home() {
             <div aria-hidden className="flex justify-center">
               <span className="thread h-14 sm:h-36" />
             </div>
-            <h2 className={`${H2} mt-8 text-muted sm:mt-10`}>
+            <h2 className={`${H2} mt-8 text-ink-soft sm:mt-10`}>
               <Words text="Ready when you are." />
             </h2>
-            <Link href="/admin" className="font-display sweep sweep-lg mt-3 inline-block text-[clamp(2.4rem,7vw,5.5rem)] leading-[1.02] tracking-[-0.045em] text-ink">
+            <Link href="/admin" className="font-display sweep sweep-lg mt-3 inline-block text-[clamp(2.4rem,7vw,5.5rem)] leading-[1.02] tracking-[-0.045em] text-primary transition-colors hover:text-primary-active">
               <Words text="Create a presentation" start={4} />
             </Link>
-            <p className="mt-6 text-ink-soft">{FREE}</p>
+            <p className="mx-auto mt-6 max-w-md text-balance text-ink-soft">{FREE}</p>
             {/* a pulse line with a heartbeat running along it */}
             <svg aria-hidden viewBox="0 0 160 32" className="mx-auto mt-14 h-8 w-40 overflow-visible" fill="none" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
               <path pathLength={1} className="pulse-base" d={PULSE} stroke="var(--color-line-strong)" />
