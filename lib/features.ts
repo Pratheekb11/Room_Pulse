@@ -35,7 +35,7 @@ export function productFeatures({ ai }: { ai: boolean }): Feature[] {
       tag: "With a free account",
     });
   list.push(
-    { icon: "pin", title: "Open points", short: "Follow-ups, tracked until closed", body: "People raise follow-ups from their phones. Give each one to someone and track it until it's closed." },
+    { icon: "pin", title: "Open points", short: "Follow-ups from the room, with an owner", body: "People raise follow-ups from their phones. Give each one to someone and track it until it's closed." },
     { icon: "download", title: "Keep the results", short: "PDF report, spreadsheet or text", body: "Download a PDF report with a short analysis, or a spreadsheet, or copy the results as text." },
     { icon: "phone", title: "No sign-up needed", short: "Your audience needs no app", body: `Start as a guest; it lasts ${GUEST_DAYS} days. Your audience never needs an account or an app.` },
   );

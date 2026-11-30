@@ -123,13 +123,13 @@ describe("the hero shows the all-round tool", () => {
 });
 
 describe("what you can do: the question types show, with what each does", () => {
+  // on phones the line is for screen readers (sm:not-sr-only shows it from a tablet up): test/home-distill.test.ts
   it("every type has its icon and its line, not folded and not a hover-only tooltip", () => {
     const html = renderToStaticMarkup(createElement(FeatureList, { ai: false }));
-    const folded = html.indexOf('id="more-features"');
+    expect(html).not.toContain('id="more-features"');
     for (const k of KIND_INFO) {
       const at = html.indexOf(`>${esc(k.label)}<`);
       expect(at, k.label).toBeGreaterThan(-1);
-      expect(at, k.label).toBeLessThan(folded);
       expect(html, k.label).toContain(esc(k.hint));
     }
     expect(html).not.toMatch(/title="/);

@@ -202,28 +202,21 @@ describe("team activities: a few up front (none, under team meetings), the rest 
   });
 });
 
-describe("what you can do: a few up front, the rest a tap away", () => {
-  it("shows the question types, 4 features, then a button that unfolds the rest", async () => {
+// Distilled 2026-11-30 (test/home-distill.test.ts): the features the pictures don't show, all at once, no fold.
+describe("what you can do: the question types, then a few features", () => {
+  it("shows every question type and every home feature, with nothing folded", async () => {
     const { createElement } = await import("react");
     const { renderToStaticMarkup } = await import("react-dom/server");
-    const { FeatureList } = await import("@/components/FeatureList");
-    const { homeFeatures } = await import("@/components/FeatureList");
+    const { FeatureList, homeFeatures } = await import("@/components/FeatureList");
     const { KIND_INFO } = await import("@/lib/kinds");
-    const all = homeFeatures(true);
     const html = renderToStaticMarkup(createElement(FeatureList, { ai: true }));
-    const shown = html.slice(0, html.indexOf('id="more-features"'));
-    const folded = html.slice(html.indexOf('id="more-features"'));
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#x27;");
-    for (const f of all.slice(0, 4)) expect(shown).toContain(esc(f.title));
-    for (const f of all.slice(4)) expect(folded).toContain(esc(f.title));
-    for (const k of KIND_INFO) expect(shown).toContain(esc(k.label));
-    expect(folded).toContain(esc(all[all.length - 1].title));
-    expect(html).toMatch(/aria-controls="more-features"/);
-    expect(html).toContain(`See all ${all.length} features`);
+    for (const f of homeFeatures(true)) expect(html).toContain(esc(f.title));
+    for (const k of KIND_INFO) expect(html).toContain(esc(k.label));
+    expect(html).not.toContain("aria-controls");
   });
 
-  it("activities and features fold the same way (one Fold)", () => {
-    expect(read("components/FeatureList.tsx")).toContain("<Fold");
+  it("the activities fold the way a drop-down does (one Fold)", () => {
     expect(read("components/home/ActivityList.tsx")).toContain("<Fold");
     const fold = read("components/home/Fold.tsx");
     expect(fold).toContain('className="unfold"');
