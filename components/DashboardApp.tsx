@@ -42,6 +42,8 @@ import { useSession } from "./useSession";
 import { useDocumentTheme } from "./useDocumentTheme";
 import { FitToScreen } from "./FitToScreen";
 import { OpenPoints, useOpenPoints } from "./results/OpenPoints";
+import { FollowBar } from "./results/FollowBar";
+import { followStart, followStep } from "@/lib/follow";
 import { AiInsightLine, AiOverview } from "./results/AiOverview";
 import { readJSON, writeJSON } from "@/lib/storage";
 
@@ -194,6 +196,8 @@ function Stage({
 
   // "Follow me": while it's on, every phone moves to the question on this screen.
   const [leading, setLeading] = useState(false);
+  // The question phones were last sent to (stays put while the screen shows All questions).
+  const [ledId, setLedId] = useState<string | null>(null);
   const followUrl = `/api/admin/sessions/${encodeURIComponent(code)}/follow`;
   useEffect(() => {
     if (!isOwner) return;
@@ -201,7 +205,10 @@ function Stage({
     fetch(followUrl, { cache: "no-store", credentials: "same-origin" })
       .then((res) => (res.ok ? (res.json() as Promise<{ focusId: string | null }>) : null))
       .then((b) => {
-        if (!gone && b) setLeading(b.focusId !== null);
+        if (!gone && b) {
+          setLeading(b.focusId !== null);
+          setLedId(b.focusId);
+        }
       })
       .catch(() => {});
     return () => {
@@ -209,18 +216,26 @@ function Stage({
     };
   }, [followUrl, isOwner]);
   const leadTo = useCallback(
-    (focusId: string | null) =>
-      void fetch(followUrl, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ focusId }) }).catch(() => {}),
+    (focusId: string | null) => {
+      void fetch(followUrl, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ focusId }) }).catch(() => {});
+    },
     [followUrl],
   );
   const followId = group?.focus.id || null;
+  // remember the question phones are on, so it still shows while the screen is on All questions
+  if (leading && followId && followId !== ledId) setLedId(followId);
   useEffect(() => {
     if (leading && followId) leadTo(followId);
   }, [leading, followId, leadTo]);
   const toggleLeading = () => {
     if (leading) leadTo(null);
+    // from All questions, open question 1 so phones always have a question to go to
+    else setFocusIndex(followStart(focusIndex));
     setLeading(!leading);
   };
+  const ledIndex = ledId ? groups.findIndex((g) => g.focus.id === ledId) : -1;
+  const ledAt = ledIndex !== -1 ? ledIndex : focusIndex;
+  const leadStep = (dir: 1 | -1) => setFocusIndex(followStep(ledAt, groups.length, dir));
   const view = group
     ? (viewByFocus[group.focus.id] ?? (urlView && isChartFor(group.kind, urlView) ? urlView : group.chart))
     : overviewMode === "heatmap"
@@ -507,6 +522,17 @@ function Stage({
 
       <div className="flex min-h-0 flex-1 flex-col gap-[clamp(0.75rem,1.6vw,2rem)] lg:flex-row">
         <main className="min-w-0 flex-1">
+          {leading && isOwner && !showPoints && ledAt !== null && groups[ledAt] && (
+            <FollowBar
+              index={ledAt}
+              total={groups.length}
+              name={groups[ledAt].focus.name}
+              compact={fit}
+              onPrev={() => leadStep(-1)}
+              onNext={() => leadStep(1)}
+              onStop={toggleLeading}
+            />
+          )}
           {showPoints && <OpenPoints code={code} state={pointsState} groups={groups} onClose={closePoints} />}
           {waiting && !showPoints && joinUrl && <WaitingRoom url={joinUrl} code={code} questions={groups.length} onSkip={() => setSkipWaiting(true)} />}
           <div className={showPoints || waiting ? "hidden" : undefined}>
