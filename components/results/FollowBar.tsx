@@ -37,7 +37,7 @@ export function FollowBar({
         </p>
         {!compact && (
           <p className="mt-0.5 text-sm text-ink-soft text-pretty">
-            Every phone shows the question on this screen. People can still look around on their own; they come back when you move on.
+            Every phone shows the question on this screen. Phones stay on this question until you move on.
           </p>
         )}
         <p aria-live="polite" className="mt-1 text-sm">

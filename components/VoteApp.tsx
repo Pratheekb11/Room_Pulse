@@ -9,6 +9,7 @@ import { endedKey, lockable, lockedStep, readLocked } from "@/lib/finish-lock";
 import type { LiveQuiz, QuestionKind, SessionPayload, TopicItem } from "@/lib/types";
 import { isPlayful } from "@/lib/themes";
 import { ScorePill, StepIntro, StepNav, VoterHeader, VoterProgress } from "./VoterChrome";
+import { canGo, followRange } from "@/lib/follow";
 import { VoteQueue, type SaveStatus } from "@/lib/vote-queue";
 import { Confetti } from "./Confetti";
 import { ThankYou } from "./vote/ThankYou";
@@ -349,7 +350,8 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
   };
   useEffect(() => cancelAdvance, []);
 
-  const goTo = useCallback(
+  /** Move to a step, wherever it is: the presenter's Follow me jump and a quiz start use this. */
+  const moveTo = useCallback(
     (i: number) => {
       cancelAdvance();
       setCurrent((c) => {
@@ -359,6 +361,17 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
     [steps.length],
+  );
+  // "Follow me" locks the phone to the presenter's question (every item of a Score items question).
+  const followGi = follow ? groups.findIndex((g) => g.focus.id === follow) : -1;
+  const pin = useMemo(() => (followGi === -1 ? null : followRange(steps.map((st) => st.gi), followGi)), [steps, followGi]);
+  const pinned = pin !== null;
+  /** Everything the person does (Back / Next, the question list, moving on after an answer): only inside the presenter's question while following. */
+  const goTo = useCallback(
+    (i: number) => {
+      if (canGo(i, pin)) moveTo(i);
+    },
+    [moveTo, pin],
   );
 
   /** After a step is finished: celebrate a finished focus topic, then move to the next open step. */
@@ -569,8 +582,8 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
     // on page load, only jump if the question is still running
     if (i === -1 || (first && liveQuiz.correctTopicId !== null)) return;
     setReviewing(true);
-    goTo(i);
-  }, [liveQuiz, liveStart, steps, groups, goTo]);
+    moveTo(i);
+  }, [liveQuiz, liveStart, steps, groups, moveTo]);
 
   // "Follow me": jump to the presenter's question when it changes; in between, people move around freely.
   // Runs from the status poll (below), so the jump answers the presenter's move, not a render.
@@ -583,7 +596,7 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
       if (gi === -1 || i === -1) return; // a question this phone doesn't have yet: try again on the next poll
       lastFollow.current = follow;
       setReviewing(true);
-      goTo(i);
+      moveTo(i);
     };
   });
 
@@ -602,6 +615,17 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
 
   const here = steps[current];
   const group = here ? groups[here.gi] : null;
+  const chips = groups.map((g, gi) => {
+    const own = steps.filter((s) => s.gi === gi);
+    const doneHere = own.filter((s) => stepDone(s, ratings, answers)).length;
+    return {
+      key: g.focus.id || "loose",
+      label: g.focus.name,
+      active: here?.gi === gi,
+      finished: doneHere === own.length,
+      progress: own.length > 1 ? `${doneHere}/${own.length}` : undefined,
+    };
+  });
   const locked = here ? lockedStep(here.kind, stepId(here), lockedIds) : false;
   const canClear = !!here && isOpen && !locked && here.kind !== "qa" && here.kind !== "quiz" && hasAnswer(here);
 
@@ -692,17 +716,7 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
       <VoterProgress
         done={unitsDone}
         total={unitsTotal}
-        chips={groups.map((g, gi) => {
-          const own = steps.filter((s) => s.gi === gi);
-          const doneHere = own.filter((s) => stepDone(s, ratings, answers)).length;
-          return {
-            key: g.focus.id || "loose",
-            label: g.focus.name,
-            active: here?.gi === gi,
-            finished: doneHere === own.length,
-            progress: own.length > 1 ? `${doneHere}/${own.length}` : undefined,
-          };
-        })}
+        chips={pinned ? chips.filter((_, gi) => gi === followGi) : chips}
         onChip={(gi) => goTo(steps.findIndex((s) => s.gi === gi))}
       />
 
@@ -715,19 +729,24 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
         )}
 
         {following && (
-          <p role="status" className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
-            <span className="h-2 w-2 animate-[live_1.8s_ease-out_infinite] rounded-full bg-success" aria-hidden />
-            Following the presenter
-          </p>
+          <div role="status" className="text-sm text-ink-soft">
+            <p className="flex items-center gap-2 font-semibold">
+              <span className="h-2 w-2 animate-[live_1.8s_ease-out_infinite] rounded-full bg-success" aria-hidden />
+              Following the presenter
+            </p>
+            {pinned && <p className="mt-0.5 pl-4">The presenter will move everyone to the next question.</p>}
+          </div>
         )}
 
         {finishedAll && (
           <div role="status" className="slab rounded-xl bg-mint px-5 py-4 text-ink">
             <p className="font-display text-xl font-semibold">All done — thank you! 🏆</p>
             <p className="text-sm font-medium">Your answers are locked in.</p>
-            <button type="button" onClick={() => setReviewing(false)} className="key mt-3 rounded-lg bg-white px-4 py-2 text-sm font-bold">
-              Back to the end
-            </button>
+            {!pinned && (
+              <button type="button" onClick={() => setReviewing(false)} className="key mt-3 rounded-lg bg-white px-4 py-2 text-sm font-bold">
+                Back to the end
+              </button>
+            )}
           </div>
         )}
 
@@ -888,11 +907,22 @@ function Ballot({ code, data, onRevision }: { code: string; data: SessionPayload
                 Clear answer
               </button>
             )}
-            <StepNav
-              current={current}
-              steps={steps.map((st) => ({ label: st.kind === "rating" ? st.item.name : groups[st.gi].focus.name, done: stepDone(st, ratings, answers) }))}
-              onGo={goTo}
-            />
+            {/* while following, Back / Next only step through the presenter's question (a Score items question's items) */}
+            {pin ? (
+              pin.last > pin.first && (
+                <StepNav
+                  current={current - pin.first}
+                  steps={steps.slice(pin.first, pin.last + 1).map((st) => ({ label: st.kind === "rating" ? st.item.name : groups[st.gi].focus.name, done: stepDone(st, ratings, answers) }))}
+                  onGo={(i) => goTo(i + pin.first)}
+                />
+              )
+            ) : (
+              <StepNav
+                current={current}
+                steps={steps.map((st) => ({ label: st.kind === "rating" ? st.item.name : groups[st.gi].focus.name, done: stepDone(st, ratings, answers) }))}
+                onGo={goTo}
+              />
+            )}
             {/* below Back / Next, where the last answer was given: on a small phone the top is out of view by then */}
             {complete && !finishedAll && (
               <div role="status" className="slab animate-pop rounded-xl bg-mint px-5 py-4 text-ink">
