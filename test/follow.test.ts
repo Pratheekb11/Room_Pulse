@@ -98,6 +98,12 @@ describe("phones and the big screen", () => {
     expect(vote).toMatch(/Following the presenter/);
   });
 
+  it("phones not following yet pick up Follow me within 2–3 seconds (2026-12-15: it was up to 10)", () => {
+    const ms = Number(vote.match(/const STATUS_POLL_MS = ([\d_]+);/)?.[1].replace(/_/g, ""));
+    expect(ms).toBeLessThanOrEqual(2_000);
+    expect(ms).toBeGreaterThanOrEqual(1_500); // the status answer is cached for 1 s: checking faster gains nothing
+  });
+
   it("the presenter has a 'Phones follow me' switch and moving between questions leads the phones", () => {
     expect(dash).toContain("Phones follow me");
     expect(dash).toMatch(/\/follow`/);

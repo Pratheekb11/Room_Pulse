@@ -58,7 +58,12 @@ export function VoteApp({ code, initial = null }: { code: string; initial?: Sess
   return <Ballot key={state.data.session.revision} code={code} data={state.data} onRevision={setRevision} />;
 }
 
-const STATUS_POLL_MS = 10_000;
+/**
+ * How often a phone checks the presentation's status (open, Follow me, shared results…). Every 2 s, so a
+ * presenter turning Follow me on reaches every phone in 2–3 s (it was 10 s). The status answer is cached
+ * for 1 s, so the database sees about one check a second per presentation however many phones there are.
+ */
+const STATUS_POLL_MS = 2_000;
 /** With quiz questions, phones check more often so a started question reaches them within ~2 seconds. */
 const QUIZ_POLL_MS = 1_500;
 
